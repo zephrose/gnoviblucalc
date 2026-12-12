@@ -1,0 +1,3420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FFXI BLUE MAGE SPELL CALCULATOR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==========================================================================
+           1. RESET & CYBERPUNK DESIGN TOKENS
+           ========================================================================== */
+        :root {
+            --bg-void: #070913;
+            --bg-panel: rgba(13, 18, 36, 0.88);
+            --bg-card: rgba(19, 26, 48, 0.9);
+            --bg-input: #0a0e1c;
+            --cyan: #00f0ff;
+            --magenta: #ff2a85;
+            --violet: #a855f7;
+            --green: #21dea5;
+            --amber: #fbbf24;
+            --red: #f87171;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --border-subtle: rgba(148, 163, 184, 0.18);
+            --border-cyan: rgba(0, 240, 255, 0.25);
+            --font-display: 'Rajdhani', system-ui, sans-serif;
+            --font-sans: 'Inter', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            background-color: var(--bg-void);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            font-size: 14px;
+            line-height: 1.35;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-image:
+                radial-gradient(circle at 12% 12%, rgba(0, 240, 255, 0.07) 0%, transparent 42%),
+                radial-gradient(circle at 88% 88%, rgba(255, 42, 133, 0.07) 0%, transparent 42%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(7, 9, 19, 0.6); }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.28); border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0, 240, 255, 0.55); }
+
+        /* Form Elements */
+        input[type="text"], input[type="number"], select, textarea {
+            background-color: var(--bg-input);
+            border: 1px solid rgba(0, 240, 255, 0.28);
+            border-radius: 8px;
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            transition: border-color 0.18s, box-shadow 0.18s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.2);
+        }
+        button {
+            cursor: pointer;
+            font-family: inherit;
+            border: none;
+            background: none;
+            color: inherit;
+        }
+
+        /* ==========================================================================
+           2. LAYOUT & PANELS
+           ========================================================================== */
+        .app-shell {
+            width: 100%;
+            max-width: 1920px;
+            margin: 0 auto;
+            padding: 8px 10px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .cyber-panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-cyan);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        /* Header Bar */
+        .top-header {
+            padding: 8px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .brand-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            object-fit: cover;
+            object-position: center 20%;
+            border: 1.5px solid #00f0ff;
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.45);
+            flex-shrink: 0;
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(168, 85, 247, 0.3));
+        }
+        .brand-title {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #fff;
+            line-height: 1.1;
+        }
+        .brand-title span {
+            color: var(--cyan);
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.45);
+        }
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .btn-violet {
+            background: rgba(168, 85, 247, 0.2);
+            border: 1px solid rgba(168, 85, 247, 0.6);
+            color: #e9d5ff;
+        }
+        .btn-violet:hover:not(:disabled) {
+            background: rgba(168, 85, 247, 0.32);
+            box-shadow: 0 0 14px rgba(168, 85, 247, 0.4);
+        }
+        .btn-cyan {
+            background: rgba(0, 240, 255, 0.14);
+            border: 1px solid rgba(0, 240, 255, 0.55);
+            color: var(--cyan);
+        }
+        .btn-cyan:hover:not(:disabled) {
+            background: rgba(0, 240, 255, 0.25);
+            box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+        }
+        .btn-magenta {
+            background: rgba(255, 42, 133, 0.14);
+            border: 1px solid rgba(255, 42, 133, 0.55);
+            color: var(--magenta);
+        }
+        .btn-magenta:hover:not(:disabled) {
+            background: rgba(255, 42, 133, 0.26);
+            box-shadow: 0 0 14px rgba(255, 42, 133, 0.35);
+        }
+        .btn-green {
+            background: rgba(33, 222, 165, 0.18);
+            border: 1px solid rgba(33, 222, 165, 0.65);
+            color: var(--green);
+        }
+        .btn-green:hover:not(:disabled) {
+            background: rgba(33, 222, 165, 0.3);
+            box-shadow: 0 0 14px rgba(33, 222, 165, 0.35);
+        }
+
+        /* Control & Meter Strip */
+        .control-strip {
+            padding: 8px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .config-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+        }
+        .config-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .config-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+        .config-input-num {
+            width: 56px;
+            padding: 3px 6px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+        }
+        .config-select {
+            padding: 3px 8px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .text-cyan { color: var(--cyan); }
+        .text-violet { color: #c084fc; }
+        .text-amber { color: var(--amber); }
+        .text-magenta { color: var(--magenta); }
+        .text-green { color: var(--green); }
+        .text-red { color: var(--red); }
+
+        .meters-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 16px;
+            flex: 1;
+            max-width: 480px;
+            min-width: 260px;
+        }
+        .meter-box {
+            flex: 1;
+            min-width: 130px;
+        }
+        .meter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 4px;
+        }
+        .meter-title {
+            font-size: 11.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #cbd5e1;
+        }
+        .meter-val {
+            font-family: var(--font-mono);
+            font-size: 13.5px;
+            font-weight: 700;
+        }
+        .meter-track {
+            width: 100%;
+            height: 7px;
+            background: #1e293b;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .meter-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.25s ease;
+        }
+        .fill-slots { background: linear-gradient(90deg, var(--cyan), #3b82f6); }
+        .fill-points { background: linear-gradient(90deg, var(--violet), var(--magenta)); }
+        .fill-over { background: #ef4444; }
+
+        /* ==========================================================================
+           3. MAIN 3-COLUMN WORKSPACE
+           ========================================================================== */
+        .workspace {
+            display: grid;
+            grid-template-columns: 29fr 39fr 32fr;
+            gap: 10px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        @media (min-width: 1101px) {
+            body { height: 100vh; overflow: hidden; }
+            .workspace { height: calc(100vh - 118px); }
+        }
+
+        @media (max-width: 1100px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+            .col-panel {
+                height: 65vh;
+                min-height: 420px;
+            }
+        }
+
+        .col-panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .col-header {
+            padding: 8px 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .col-title {
+            font-family: var(--font-display);
+            font-size: 15.5px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .dot-cyan { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+        .dot-magenta { background: var(--magenta); box-shadow: 0 0 8px var(--magenta); }
+        .dot-green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+        .col-filters {
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .search-wrap {
+            position: relative;
+        }
+        .search-icon {
+            position: absolute;
+            left: 9px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+        .search-input {
+            width: 100%;
+            padding: 5px 10px 5px 30px;
+            font-size: 13px;
+        }
+        .filter-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        .filter-select {
+            width: 100%;
+            padding: 4px 8px;
+            font-size: 12.5px;
+        }
+
+        .scroll-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        /* Available Spell Cards */
+        .spell-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .spell-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 6px 9px;
+            cursor: grab;
+            user-select: none;
+            transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+        }
+        .spell-card:hover:not(.is-disabled) {
+            border-color: rgba(0, 240, 255, 0.6);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.14);
+        }
+        .spell-card:active { cursor: grabbing; }
+        .spell-card.is-equipped {
+            opacity: 0.48;
+            border-color: rgba(0, 240, 255, 0.4);
+            background: rgba(0, 240, 255, 0.05);
+            cursor: pointer;
+        }
+        .spell-card.is-disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .spell-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .spell-name-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+        .spell-name {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #f8fafc;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .spell-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+        }
+        .spell-bottom {
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .spell-stats-row {
+            margin-top: 3px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        /* Badges & Pills */
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 1px 6px;
+            border-radius: 5px;
+            font-size: 11.5px;
+            line-height: 1.3;
+            white-space: nowrap;
+        }
+        .pill-mono { font-family: var(--font-mono); }
+        .pill-set {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            font-weight: 700;
+            background: rgba(0, 240, 255, 0.18);
+            color: var(--cyan);
+            border: 1px solid rgba(0, 240, 255, 0.45);
+        }
+        .pill-cost {
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            font-weight: 700;
+            background: rgba(255, 42, 133, 0.15);
+            color: var(--magenta);
+            border: 1px solid rgba(255, 42, 133, 0.42);
+        }
+        .pill-cost-over {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+        }
+        .pill-trait {
+            background: rgba(0, 240, 255, 0.1);
+            color: #a5f3fc;
+            border: 1px solid rgba(0, 240, 255, 0.3);
+        }
+        .pill-sc {
+            background: rgba(168, 85, 247, 0.16);
+            color: #e9d5ff;
+            border: 1px solid rgba(168, 85, 247, 0.4);
+            max-width: 125px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pill-stat {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            padding: 0 5px;
+            border-radius: 4px;
+            background: rgba(251, 191, 36, 0.11);
+            color: #fde68a;
+            border: 1px solid rgba(251, 191, 36, 0.32);
+        }
+        .pill-stat-neg {
+            background: rgba(239, 68, 68, 0.12);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+        .pill-count {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 99px;
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+        }
+        .pill-active-count {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 99px;
+            background: rgba(33, 222, 165, 0.15);
+            color: var(--green);
+            border: 1px solid rgba(33, 222, 165, 0.45);
+        }
+
+        /* Equipped 2-Column Grid */
+        .equipped-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px;
+            align-content: start;
+        }
+        @media (max-width: 640px) {
+            .equipped-grid { grid-template-columns: 1fr; }
+        }
+        .dropzone-active {
+            border-color: var(--cyan) !important;
+            box-shadow: 0 0 24px rgba(0, 240, 255, 0.28), inset 0 0 18px rgba(0, 240, 255, 0.1) !important;
+        }
+        .equipped-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 240, 255, 0.28);
+            border-radius: 8px;
+            padding: 5px 7px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            cursor: grab;
+            min-width: 0;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .equipped-card:hover { border-color: rgba(255, 42, 133, 0.65); }
+        .equipped-card.is-locked {
+            border-color: rgba(251, 191, 36, 0.75);
+            background: rgba(251, 191, 36, 0.06);
+        }
+        .equipped-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+        .slot-num {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            width: 18px;
+            flex-shrink: 0;
+        }
+        .equipped-info {
+            min-width: 0;
+            line-height: 1.22;
+        }
+        .equipped-sub {
+            font-size: 11.5px;
+            color: #cbd5e1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .equipped-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .icon-btn {
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #334155;
+            color: #cbd5e1;
+            transition: all 0.15s;
+        }
+        .icon-btn:hover { border-color: var(--magenta); color: var(--magenta); background: rgba(255, 42, 133, 0.18); }
+        .icon-btn.lock-on {
+            background: rgba(251, 191, 36, 0.22);
+            border-color: rgba(251, 191, 36, 0.75);
+            color: var(--amber);
+        }
+        .empty-slot {
+            border: 1px dashed rgba(100, 116, 139, 0.45);
+            background: rgba(15, 23, 42, 0.25);
+            border-radius: 8px;
+            padding: 8px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text-dim);
+            font-size: 12px;
+            user-select: none;
+        }
+
+        /* Passive Stats Summary Bar */
+        .passive-stats-bar {
+            padding: 7px 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            background: rgba(10, 14, 28, 0.75);
+            flex-shrink: 0;
+        }
+        .passive-stats-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .passive-stats-title {
+            font-family: var(--font-display);
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--amber);
+        }
+        .stats-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        /* Job Trait Cards */
+        .traits-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .trait-card {
+            border-radius: 9px;
+            padding: 7px 9px;
+        }
+        .trait-active {
+            background: linear-gradient(135deg, rgba(19, 26, 48, 0.94), rgba(11, 32, 34, 0.92));
+            border: 1px solid rgba(33, 222, 165, 0.42);
+            box-shadow: 0 0 12px rgba(33, 222, 165, 0.08);
+        }
+        .trait-transformed {
+            background: linear-gradient(135deg, rgba(30, 16, 46, 0.95), rgba(44, 14, 38, 0.92));
+            border: 1px solid rgba(255, 42, 133, 0.65);
+            box-shadow: 0 0 14px rgba(255, 42, 133, 0.18);
+        }
+        .trait-building {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            opacity: 0.92;
+        }
+        .trait-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .trait-title-wrap {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+            min-width: 0;
+        }
+        .trait-name {
+            font-family: var(--font-display);
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.03em;
+        }
+        .trait-val {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .trait-bar-row {
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .trait-track {
+            flex: 1;
+            height: 6px;
+            background: #0f172a;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .trait-fill-active { background: linear-gradient(90deg, var(--cyan), var(--green)); }
+        .trait-fill-trans { background: linear-gradient(90deg, var(--violet), var(--magenta)); }
+        .trait-fill-build { background: rgba(0, 240, 255, 0.72); }
+
+        .tier-nodes {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+        .tier-node {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            padding: 0 4px;
+            border-radius: 4px;
+            background: rgba(15, 23, 42, 0.85);
+            color: var(--text-muted);
+            border: 1px solid #334155;
+        }
+        .tier-node.reached {
+            background: rgba(33, 222, 165, 0.22);
+            color: var(--green);
+            border-color: rgba(33, 222, 165, 0.55);
+            font-weight: 700;
+        }
+        .tier-node.reached-trans {
+            background: var(--magenta);
+            color: #fff;
+            border-color: var(--magenta);
+            font-weight: 700;
+        }
+        .trait-chips {
+            margin-top: 5px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .spell-chip {
+            font-size: 11.5px;
+            padding: 1px 6px;
+            border-radius: 5px;
+            background: rgba(10, 14, 28, 0.88);
+            color: #e2e8f0;
+            border: 1px solid #334155;
+        }
+        .section-divider {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+            font-family: var(--font-display);
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #cbd5e1;
+        }
+        .section-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: rgba(148, 163, 184, 0.2);
+        }
+
+        /* ==========================================================================
+           4. MODALS & TOASTS
+           ========================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(3, 5, 12, 0.78);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+        .modal-backdrop.is-open { display: flex; }
+
+        .modal-dialog {
+            width: 100%;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .modal-sm { max-width: 680px; }
+        .modal-lg { max-width: 920px; }
+
+        .modal-header {
+            padding: 11px 16px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .modal-title {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .modal-close {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #cbd5e1;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-close:hover { color: var(--magenta); border-color: var(--magenta); }
+
+        .modal-body {
+            padding: 14px 16px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        /* Optimizer Modal Layout */
+        .opt-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        @media (max-width: 820px) {
+            .opt-grid { grid-template-columns: 1fr; }
+        }
+        .preset-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px;
+        }
+        .preset-card {
+            background: rgba(10, 14, 28, 0.9);
+            border: 1px solid #334155;
+            border-radius: 9px;
+            padding: 8px 10px;
+            text-align: left;
+            transition: all 0.15s;
+        }
+        .preset-card:hover {
+            border-color: var(--cyan);
+            background: rgba(0, 240, 255, 0.08);
+        }
+        .preset-name {
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .preset-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Stash & Featured Set Cards */
+        .featured-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        @media (max-width: 720px) {
+            .featured-grid { grid-template-columns: 1fr; }
+        }
+        .featured-card {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(16, 28, 52, 0.92));
+            border: 1px solid rgba(0, 240, 255, 0.45);
+            border-radius: 10px;
+            padding: 10px 12px;
+            box-shadow: 0 0 14px rgba(0, 240, 255, 0.12);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: border-color 0.16s, box-shadow 0.16s;
+        }
+        .featured-card:hover {
+            border-color: var(--cyan);
+            box-shadow: 0 0 18px rgba(0, 240, 255, 0.24);
+        }
+        .stash-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .cat-pill {
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-family: var(--font-display);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid #334155;
+            color: #cbd5e1;
+            transition: all 0.15s;
+        }
+        .cat-pill:hover { border-color: var(--cyan); color: #fff; }
+        .cat-pill.is-active {
+            background: rgba(0, 240, 255, 0.16);
+            border-color: var(--cyan);
+            color: var(--cyan);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+        }
+        .stash-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+        @media (max-width: 820px) {
+            .stash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 560px) {
+            .stash-grid { grid-template-columns: 1fr; }
+        }
+        .stash-card {
+            background: rgba(10, 14, 28, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 9px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+            transition: border-color 0.15s;
+        }
+        .stash-card:hover { border-color: rgba(0, 240, 255, 0.55); }
+        .sub-box {
+            background: var(--bg-input);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        /* Tabs */
+        .tabs-bar {
+            padding: 8px 16px 0;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .tab-btn {
+            padding: 6px 14px;
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            border-radius: 8px 8px 0 0;
+            border-bottom: 2px solid transparent;
+            color: var(--text-muted);
+        }
+        .tab-btn.is-active {
+            color: var(--cyan);
+            border-bottom-color: var(--cyan);
+            background: rgba(0, 240, 255, 0.1);
+        }
+
+        .hidden { display: none !important; }
+
+        /* Toast Container */
+        .toast-container {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            pointer-events: auto;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: toastIn 0.22s ease-out forwards;
+        }
+        .toast-info {
+            background: #0b1929;
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            box-shadow: 0 0 16px rgba(0, 240, 255, 0.25);
+        }
+        .toast-error {
+            background: #220b18;
+            border: 1px solid var(--magenta);
+            color: var(--magenta);
+            box-shadow: 0 0 16px rgba(255, 42, 133, 0.3);
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+        <!-- 1. RESPONSIVE HEADER -->
+        <header class="cyber-panel top-header">
+            <div class="brand-group">
+                <!--
+                    Standalone Cyberpunk BLU Emblem (prevents 404 console errors when opened directly).
+                    When integrating into your project folder alongside image_46cbd1.png, replace this div with:
+                    <img src="image_46cbd1.png" alt="FFXI Blue Mage" class="brand-avatar">
+                -->
+                <div class="brand-avatar" style="display:flex;align-items:center;justify-content:center;" aria-label="FFXI Blue Mage Emblem">
+                    <svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <polygon points="16,2 29,9.5 29,22.5 16,30 3,22.5 3,9.5" stroke="#00f0ff" stroke-width="1.8" fill="rgba(0, 240, 255, 0.12)"/>
+                        <text x="16" y="19.5" text-anchor="middle" fill="#00f0ff" font-family="Rajdhani, sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.8">BLU</text>
+                    </svg>
+                </div>
+                <h1 class="brand-title">FFXI <span>BLUE MAGE</span> SPELL CALCULATOR</h1>
+            </div>
+
+            <div class="header-actions">
+                <button id="openOptimizerBtn" class="btn btn-violet">⚡ Sets &amp; Optimizer</button>
+                <button id="openAzuresetsBtn" class="btn btn-cyan">Import / Export</button>
+                <button id="clearSetBtn" class="btn btn-magenta">Clear Set</button>
+            </div>
+        </header>
+
+        <!-- 2. CHARACTER CONFIG & LIVE METERS -->
+        <section class="cyber-panel control-strip">
+            <div class="config-group">
+                <div class="config-item">
+                    <label for="levelInput" class="config-label">BLU Lv</label>
+                    <input type="number" id="levelInput" class="config-input-num text-cyan" min="1" max="99" value="99">
+                </div>
+                <div class="config-item">
+                    <label for="meritInput" class="config-label">Assimilation</label>
+                    <select id="meritInput" class="config-select">
+                        <option value="0">0 (+0)</option>
+                        <option value="1">1 (+1)</option>
+                        <option value="2">2 (+2)</option>
+                        <option value="3">3 (+3)</option>
+                        <option value="4">4 (+4)</option>
+                        <option value="5" selected>5 (+5)</option>
+                    </select>
+                </div>
+                <div class="config-item">
+                    <label for="jpInput" class="config-label">JP</label>
+                    <input type="number" id="jpInput" class="config-input-num text-violet" min="0" max="20" value="20">
+                </div>
+                <div class="config-item">
+                    <label for="subjobInput" class="config-label">Subjob</label>
+                    <select id="subjobInput" class="config-select text-amber">
+                        <option value="NONE">None</option>
+                        <option value="WAR">WAR</option>
+                        <option value="MNK">MNK</option>
+                        <option value="WHM">WHM</option>
+                        <option value="BLM">BLM</option>
+                        <option value="RDM">RDM</option>
+                        <option value="THF">THF</option>
+                        <option value="PLD">PLD</option>
+                        <option value="DRK">DRK</option>
+                        <option value="BST">BST</option>
+                        <option value="BRD">BRD</option>
+                        <option value="RNG">RNG</option>
+                        <option value="SAM">SAM</option>
+                        <option value="NIN">NIN</option>
+                        <option value="DRG">DRG</option>
+                        <option value="SMN">SMN</option>
+                        <option value="COR">COR</option>
+                        <option value="PUP">PUP</option>
+                        <option value="DNC">DNC</option>
+                        <option value="SCH">SCH</option>
+                        <option value="GEO">GEO</option>
+                        <option value="RUN">RUN</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="meters-group">
+                <div class="meter-box">
+                    <div class="meter-header">
+                        <span class="meter-title">Spell Slots</span>
+                        <span id="slotsCounter" class="meter-val text-cyan">0 / 20</span>
+                    </div>
+                    <div class="meter-track">
+                        <div id="slotsBar" class="meter-fill fill-slots" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div class="meter-box">
+                    <div class="meter-header">
+                        <span class="meter-title">Set Points</span>
+                        <span id="pointsCounter" class="meter-val text-magenta">0 / 80</span>
+                    </div>
+                    <div class="meter-track">
+                        <div id="pointsBar" class="meter-fill fill-points" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. STRICTLY ONE 3-COLUMN WORKSPACE -->
+        <main class="workspace">
+            <!-- LEFT: AVAILABLE SPELLS -->
+            <section class="cyber-panel col-panel">
+                <div class="col-header">
+                    <h2 class="col-title"><span class="dot dot-cyan"></span>Available Spells</h2>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:#cbd5e1;cursor:pointer;user-select:none;">
+                            <input type="checkbox" id="hideAboveLevel" style="accent-color:#00f0ff;">
+                            <span>Hide &gt; Lv</span>
+                        </label>
+                        <span id="availableCountBadge" class="pill-count">148</span>
+                    </div>
+                </div>
+
+                <div class="col-filters">
+                    <div class="search-wrap">
+                        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="searchInput" class="search-input" placeholder="Search spell, trait, effect, or SC...">
+                    </div>
+                    <div class="filter-row">
+                        <select id="traitFilter" class="filter-select">
+                            <option value="ALL">All Job Traits</option>
+                        </select>
+                        <select id="elementFilter" class="filter-select">
+                            <option value="ALL">All Elements</option>
+                            <option value="0">Fire</option>
+                            <option value="1">Ice</option>
+                            <option value="2">Wind</option>
+                            <option value="3">Earth</option>
+                            <option value="4">Lightning</option>
+                            <option value="5">Water</option>
+                            <option value="6">Light</option>
+                            <option value="7">Dark</option>
+                            <option value="15">Physical</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="availableSpellsList" class="scroll-body spell-list"></div>
+            </section>
+
+            <!-- MIDDLE: EQUIPPED SPELL SET -->
+            <section id="equippedDropzone" class="cyber-panel col-panel">
+                <div class="col-header">
+                    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                        <h2 class="col-title"><span class="dot dot-magenta"></span>Equipped Spell Set</h2>
+                        <span style="font-size:11.5px;color:#94a3b8;">Drag or click</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:12.5px;">
+                        <span id="equippedSlotSummary" style="color:#cbd5e1;">0/20</span>
+                        <span style="color:#475569;">|</span>
+                        <span id="equippedRemainingPts" class="text-cyan" style="font-weight:700;">80 pts left</span>
+                    </div>
+                </div>
+
+                <div id="equippedSpellsList" class="scroll-body equipped-grid"></div>
+            </section>
+
+            <!-- RIGHT: JOB TRAITS BUILT -->
+            <section class="cyber-panel col-panel">
+                <div class="col-header">
+                    <h2 class="col-title"><span class="dot dot-green"></span>Job Traits Built</h2>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span id="activeTraitsCount" class="pill-active-count">0 Active</span>
+                        <span id="buildingTraitsCount" class="pill-count">0 Building</span>
+                    </div>
+                </div>
+
+                <div class="passive-stats-bar">
+                    <div class="passive-stats-head">
+                        <span class="passive-stats-title">Passive Stat Bonuses</span>
+                        <span style="font-family:var(--font-mono);font-size:10.5px;color:#64748b;">Equipped Total</span>
+                    </div>
+                    <div id="passiveStatsBar" class="stats-wrap">
+                        <span style="font-size:11.5px;color:#64748b;font-style:italic;">No stat bonuses yet</span>
+                    </div>
+                </div>
+
+                <div id="traitsContainer" class="scroll-body traits-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==========================================================================
+         SETS & OPTIMIZER MODAL (PERSONAL STASH + CUSTOM TRAIT/STAT OPTIMIZER)
+         ========================================================================== -->
+    <div id="optimizerModal" class="modal-backdrop">
+        <div class="cyber-panel modal-dialog modal-lg">
+            <div class="modal-header">
+                <h3 class="modal-title"><span class="dot" style="background:var(--amber);box-shadow:0 0 8px var(--amber);"></span>Blue Mage <span class="text-cyan">Sets &amp; Optimizer</span></h3>
+                <button id="closeOptimizerBtn" class="modal-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="tabs-bar">
+                <button id="optTabStashBtn" class="tab-btn is-active">Suggested &amp; Stash Sets</button>
+                <button id="optTabCustomBtn" class="tab-btn">Custom Trait &amp; Stat Optimizer</button>
+            </div>
+
+            <!-- TAB 1: SUGGESTED & STASH SETS -->
+            <div id="optStashPanel" class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+                        <span class="passive-stats-title text-cyan">Featured Core Sets</span>
+                        <span style="font-size:11.5px;color:#94a3b8;">1-Click Load from your personal stash</span>
+                    </div>
+                    <div id="featuredSetsGrid" class="featured-grid"></div>
+                </div>
+
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+                        <span class="passive-stats-title">Full Stash Library (21 Sets)</span>
+                        <span id="stashCountLabel" style="font-family:var(--font-mono);font-size:11.5px;color:#94a3b8;">21 sets</span>
+                    </div>
+                    <div id="stashCategoryFilters" class="stash-filters">
+                        <button class="cat-pill is-active" data-cat="ALL">All</button>
+                        <button class="cat-pill" data-cat="MELEE">Melee / DD</button>
+                        <button class="cat-pill" data-cat="MAGIC">Magic / Cleave</button>
+                        <button class="cat-pill" data-cat="TANK">Tank / Eva</button>
+                        <button class="cat-pill" data-cat="ENDGAME">Endgame / Content</button>
+                        <button class="cat-pill" data-cat="VOIDWATCH">Voidwatch</button>
+                    </div>
+                    <div id="stashLibraryGrid" class="stash-grid"></div>
+                </div>
+            </div>
+
+            <!-- TAB 2: CUSTOM TRAIT & STAT OPTIMIZER -->
+            <div id="optCustomPanel" class="modal-body opt-grid hidden">
+                <!-- Left: Custom Goals & Options -->
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                    <div class="sub-box" style="display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span class="passive-stats-title text-cyan">Target Trait Goals</span>
+                            <button id="optClearGoalsBtn" style="font-size:11.5px;color:#94a3b8;">Clear Goals</button>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                            <select id="optGoalTraitSelect" style="flex:1;padding:4px 8px;font-size:12px;"></select>
+                            <select id="optGoalTierSelect" style="width:110px;padding:4px 6px;font-family:var(--font-mono);font-size:12px;"></select>
+                            <button id="optAddGoalBtn" class="btn btn-cyan" style="padding:4px 10px;font-size:12px;">+ Add</button>
+                        </div>
+                        <div id="optGoalsList" style="display:flex;flex-direction:column;gap:5px;max-height:160px;overflow-y:auto;"></div>
+                    </div>
+
+                    <div class="sub-box" style="display:flex;flex-direction:column;gap:8px;">
+                        <div>
+                            <label for="optStatFocus" class="config-label" style="display:block;margin-bottom:4px;font-size:11px;">Stat Focus Priority</label>
+                            <select id="optStatFocus" style="width:100%;padding:5px 8px;font-size:12.5px;">
+                                <option value="PHYSICAL">STR / DEX (Physical DPS)</option>
+                                <option value="MAGIC_DMG">INT / MP (Magic Damage)</option>
+                                <option value="MAGIC_ACC">MND / INT (Magic Acc / Enfeeble)</option>
+                                <option value="TANK">VIT / HP (Tank / Survivability)</option>
+                                <option value="EVA">AGI / VIT (Evasion)</option>
+                                <option value="NONE">Balanced / None</option>
+                            </select>
+                        </div>
+                        <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:#e2e8f0;cursor:pointer;">
+                            <input type="checkbox" id="optKeepLocked" checked style="accent-color:#00f0ff;">
+                            <span>Keep Locked Spells (<span id="optLockedCount" class="text-amber" style="font-family:var(--font-mono);font-weight:700;">0</span> locked)</span>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:#e2e8f0;cursor:pointer;">
+                            <input type="checkbox" id="optRespectSubjob" checked style="accent-color:#00f0ff;">
+                            <span>Respect Subjob Traits (skip covered by <span id="optSubjobLabel" class="text-amber" style="font-family:var(--font-mono);font-weight:700;">NONE</span>)</span>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:#e2e8f0;cursor:pointer;">
+                            <input type="checkbox" id="optFillLeftover" checked style="accent-color:#00f0ff;">
+                            <span>Fill Leftover Budget with High-Stat Spells</span>
+                        </label>
+                    </div>
+
+                    <button id="runOptimizerBtn" class="btn btn-cyan" style="width:100%;padding:9px;font-size:14px;">⚡ Run Custom Optimizer</button>
+                </div>
+
+                <!-- Right: Live Preview -->
+                <div class="sub-box" style="display:flex;flex-direction:column;min-height:360px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid rgba(148,163,184,0.18);">
+                        <span style="font-family:var(--font-display);font-size:14px;font-weight:700;text-transform:uppercase;color:#fff;">Optimized Set Preview</span>
+                        <span id="optPreviewBudget" class="text-cyan" style="font-family:var(--font-mono);font-size:12px;font-weight:700;">0/20 slots • 0/80 pts</span>
+                    </div>
+
+                    <div id="optPreviewEmpty" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#94a3b8;font-size:12.5px;padding:16px;">
+                        <p style="color:#e2e8f0;font-weight:600;">Configure your Trait Goals &amp; Stat Focus</p>
+                        <p style="margin-top:4px;">Click <strong class="text-cyan">Run Custom Optimizer</strong> to compute an optimal spell set for your current BLU level, subjob, and locked spells.</p>
+                    </div>
+
+                    <div id="optPreviewContent" class="hidden" style="flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto;">
+                        <div>
+                            <div style="font-size:11px;text-transform:uppercase;color:#94a3b8;font-weight:600;margin-bottom:4px;">Trait Goals Status</div>
+                            <div id="optPreviewGoals" class="stats-wrap"></div>
+                        </div>
+                        <div>
+                            <div style="font-size:11px;text-transform:uppercase;color:var(--amber);font-weight:600;margin-bottom:4px;">Total Passive Stat Bonuses</div>
+                            <div id="optPreviewStats" class="stats-wrap"></div>
+                        </div>
+                        <div style="flex:1;">
+                            <div style="font-size:11px;text-transform:uppercase;color:#94a3b8;font-weight:600;margin-bottom:4px;">Selected Spells</div>
+                            <div id="optPreviewSpells" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;"></div>
+                        </div>
+                    </div>
+
+                    <div style="padding-top:10px;margin-top:8px;border-top:1px solid rgba(148,163,184,0.18);display:flex;justify-content:flex-end;">
+                        <button id="applyOptimizerBtn" class="btn btn-green" disabled>Apply to Deck</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         WINDOWER 4 AZURESETS IMPORT / EXPORT MODAL
+         ========================================================================== -->
+    <div id="azuresetsModal" class="modal-backdrop">
+        <div class="cyber-panel modal-dialog modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title"><span class="dot dot-cyan"></span>Windower 4 AzureSets XML</h3>
+                <button id="closeAzuresetsBtn" class="modal-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="tabs-bar">
+                <button id="tabExportBtn" class="tab-btn is-active">Export XML</button>
+                <button id="tabImportBtn" class="tab-btn">Import XML</button>
+            </div>
+            <div class="modal-body">
+                <!-- Export Panel -->
+                <div id="exportTabPanel" style="display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div>
+                            <label for="exportSetName" class="config-label" style="display:block;margin-bottom:4px;font-size:11px;">Set Name (XML Tag)</label>
+                            <input type="text" id="exportSetName" value="my_set" style="width:100%;padding:5px 8px;font-family:var(--font-mono);font-size:12.5px;color:var(--cyan);">
+                        </div>
+                        <div>
+                            <label for="exportFormat" class="config-label" style="display:block;margin-bottom:4px;font-size:11px;">Output Format</label>
+                            <select id="exportFormat" style="width:100%;padding:5px 8px;font-size:12.5px;">
+                                <option value="snippet">Set Snippet (&lt;setname&gt;)</option>
+                                <option value="full">Full settings.xml</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+                        <input type="checkbox" id="exportLowercase" checked style="accent-color:#00f0ff;">
+                        <span>Lowercase spell names (Windower default)</span>
+                    </label>
+                    <div>
+                        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                            <span class="config-label" style="font-size:11px;">XML Preview</span>
+                            <span id="exportSpellCount" class="text-cyan" style="font-family:var(--font-mono);font-size:11.5px;">0 spells</span>
+                        </div>
+                        <textarea id="exportXmlPreview" readonly rows="11" style="width:100%;padding:8px;font-family:var(--font-mono);font-size:12px;color:#6ee7b7;resize:none;"></textarea>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;">
+                        <button id="copyXmlBtn" class="btn btn-cyan">Copy XML</button>
+                        <button id="downloadXmlBtn" class="btn btn-violet">Download XML</button>
+                    </div>
+                </div>
+
+                <!-- Import Panel -->
+                <div id="importTabPanel" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+                    <div id="importFileDropzone" style="border:1px dashed rgba(0,240,255,0.45);background:rgba(0,240,255,0.05);border-radius:10px;padding:12px;text-align:center;cursor:pointer;">
+                        <input type="file" id="importFileInput" accept=".xml,.txt" class="hidden">
+                        <div class="text-cyan" style="font-size:12.5px;font-weight:600;">Click to upload Windower settings.xml or drag &amp; drop here</div>
+                        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Supports full settings.xml with multiple &lt;spellsets&gt; or a single &lt;setname&gt; snippet</div>
+                    </div>
+                    <div>
+                        <label for="importXmlInput" class="config-label" style="display:block;margin-bottom:4px;font-size:11px;">Or Paste XML Below</label>
+                        <textarea id="importXmlInput" rows="7" placeholder="<my_set>&#10;    <slot01>sudden lunge</slot01>&#10;    <slot02>erratic flutter</slot02>&#10;</my_set>" style="width:100%;padding:8px;font-family:var(--font-mono);font-size:12px;"></textarea>
+                    </div>
+                    <div id="importSetPickerWrapper" class="hidden">
+                        <div class="text-amber" style="font-size:11.5px;font-weight:600;margin-bottom:5px;">Detected Spellsets (Select One):</div>
+                        <div id="importSetPills" class="stats-wrap"></div>
+                    </div>
+                    <div id="importPreviewBox" class="sub-box hidden" style="display:flex;flex-direction:column;gap:6px;">
+                        <div style="display:flex;justify-content:space-between;font-size:12.5px;">
+                            <span>Preview: <strong id="importPreviewName" class="text-cyan" style="font-family:var(--font-mono);"></strong></span>
+                            <span id="importPreviewStats" class="text-magenta" style="font-family:var(--font-mono);font-weight:700;">0 spells • 0 pts</span>
+                        </div>
+                        <div id="importPreviewSpells" class="stats-wrap" style="max-height:110px;overflow-y:auto;"></div>
+                        <div id="importUnmatchedBox" class="hidden" style="font-size:11.5px;color:var(--amber);background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.35);border-radius:6px;padding:6px 8px;"></div>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;">
+                        <button id="loadImportedSetBtn" class="btn btn-green" disabled>Load Set into Deck</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        /* ==========================================================================
+           1. COMPLETE FFXI BLUE MAGE DATA (34 TRAITS, ~148 SPELLS, PASSIVE STATS)
+           ========================================================================== */
+        const ELEMENTS = {
+            0:  { name: "Fire",      color: "#ff5c5c", bg: "rgba(255,92,92,0.16)",   border: "rgba(255,92,92,0.45)" },
+            1:  { name: "Ice",       color: "#7dd3fc", bg: "rgba(125,211,252,0.16)", border: "rgba(125,211,252,0.45)" },
+            2:  { name: "Wind",      color: "#4ade80", bg: "rgba(74,222,128,0.16)",  border: "rgba(74,222,128,0.45)" },
+            3:  { name: "Earth",     color: "#f59e0b", bg: "rgba(245,158,11,0.16)",  border: "rgba(245,158,11,0.45)" },
+            4:  { name: "Lightning", color: "#c084fc", bg: "rgba(192,132,252,0.16)", border: "rgba(192,132,252,0.45)" },
+            5:  { name: "Water",     color: "#38bdf8", bg: "rgba(56,189,248,0.16)",  border: "rgba(56,189,248,0.45)" },
+            6:  { name: "Light",     color: "#fef08a", bg: "rgba(254,240,138,0.16)", border: "rgba(254,240,138,0.45)" },
+            7:  { name: "Dark",      color: "#a855f7", bg: "rgba(168,85,247,0.18)",  border: "rgba(168,85,247,0.5)" },
+            15: { name: "Physical",  color: "#cbd5e1", bg: "rgba(203,213,225,0.14)", border: "rgba(203,213,225,0.35)" }
+        };
+
+        const TRAITS_DATA = {
+            "Accuracy Bonus": {
+                tiers: { 8: "+10", 16: "+22", 24: "+35", 32: "+48", 40: "+60", 48: "+72" },
+                subs: { DNC: 8, DRG: 8, RNG: 16 },
+                spells: { 589: 4, 560: 4, 611: 4, 667: 4, 700: 8, 721: 8 }
+            },
+            "Attack Bonus": {
+                tiers: { 8: "+10", 16: "+22", 24: "+35", 32: "+48", 40: "+60", 48: "+72" },
+                subs: { WAR: 8, DRG: 8, DRK: 16 },
+                spells: { 620: 4, 594: 4, 554: 4, 540: 4, 616: 4, 675: 4, 703: 8, 719: 8 }
+            },
+            "Auto Refresh": {
+                tiers: { 8: "+1 MP/tick" },
+                subs: { PLD: 8, SMN: 8 },
+                spells: { 537: 1, 561: 2, 533: 2, 535: 1, 634: 2, 579: 3, 612: 4, 615: 4, 681: 4 }
+            },
+            "Auto Regen": {
+                tiers: { 8: "+1 HP/tick", 16: "+2 HP/tick", 24: "+3 HP/tick" },
+                subs: { WHM: 8, RUN: 8 },
+                spells: { 584: 4, 581: 4, 690: 4 }
+            },
+            "Beast Killer": {
+                tiers: { 8: "Tier I" },
+                subs: {},
+                spells: { 603: 4, 597: 4, 650: 4, 595: 4, 716: 8 }
+            },
+            "Clear Mind": {
+                tiers: { 8: "+3", 16: "+6", 24: "+9", 32: "+12", 40: "+15" },
+                subs: { SMN: 24, BLM: 24, SCH: 16, GEO: 16, RDM: 8 },
+                spells: { 536: 4, 598: 4, 513: 4, 606: 4, 548: 4, 515: 4, 573: 4, 651: 4, 621: 4, 636: 4, 588: 4, 644: 4 }
+            },
+            "Conserve MP": {
+                tiers: { 8: "25%", 16: "28%", 24: "31%", 32: "34%", 40: "37%" },
+                subs: { SCH: 8, BLM: 16, GEO: 24 },
+                spells: { 582: 4, 647: 4, 608: 4, 637: 4, 687: 4, 707: 8 }
+            },
+            "Counter": {
+                tiers: { 8: "10%", 16: "12%" },
+                subs: { MNK: 8 },
+                spells: { 633: 4, 653: 4, 689: 4, 696: 4 }
+            },
+            "Defense Bonus": {
+                tiers: { 8: "+10", 16: "+22", 24: "+35", 32: "+48", 40: "+60", 48: "+72" },
+                subs: { WAR: 8, PLD: 16 },
+                spells: { 622: 4, 539: 4, 614: 4, 617: 4, 718: 8, 722: 8 }
+            },
+            "Double/Triple Attack": {
+                transforms: true,
+                transformLabel: "DA ➔ TA",
+                tiers: { 8: "Double Attack", 16: "Triple Attack" },
+                subs: { WAR: 8, THF: 16 },
+                spells: { 656: 4, 659: 4, 677: 4, 688: 4, 709: 8 }
+            },
+            "Dual Wield": {
+                tiers: { 8: "10%", 16: "15%", 24: "25%", 32: "30%", 40: "35%" },
+                subs: { NIN: 24, DNC: 16 },
+                spells: { 661: 4, 657: 4, 673: 4, 682: 4, 686: 4, 699: 4, 715: 8 }
+            },
+            "Evasion Bonus": {
+                tiers: { 8: "+10", 16: "+22", 24: "+35", 32: "+48", 40: "+60" },
+                subs: { THF: 16, DNC: 16, PUP: 8 },
+                spells: { 519: 4, 641: 4, 679: 4, 701: 8, 727: 8 }
+            },
+            "Fast Cast": {
+                tiers: { 8: "5%", 16: "10%", 24: "15%", 32: "20%", 40: "25%" },
+                subs: { RDM: 24 },
+                spells: { 604: 4, 654: 4, 671: 4, 698: 4, 710: 8 }
+            },
+            "Gilfinder/TH": {
+                transforms: true,
+                transformLabel: "GF ➔ TH",
+                tiers: { 8: "Gilfinder", 16: "Treasure Hunter" },
+                subs: { THF: 16 },
+                spells: { 680: 6, 683: 6, 697: 6 }
+            },
+            "Lizard Killer": {
+                tiers: { 8: "Tier I" },
+                subs: { BST: 8 },
+                spells: { 577: 4, 587: 4, 585: 4, 717: 8 }
+            },
+            "Magic Attack Bonus": {
+                tiers: { 8: "+20", 16: "+24", 24: "+28", 32: "+32", 40: "+36", 48: "+40" },
+                subs: { BLM: 16, RDM: 16 },
+                spells: { 544: 4, 572: 4, 557: 4, 538: 4, 591: 4, 613: 4, 646: 4, 678: 4, 708: 8, 720: 8 }
+            },
+            "Magic Burst Bonus": {
+                tiers: { 8: "+5%", 16: "+7%", 24: "+9%", 32: "+11%", 40: "+13%" },
+                subs: { BLM: 8 },
+                spells: { 663: 6, 660: 6, 684: 6, 712: 8 }
+            },
+            "Magic Defense Bonus": {
+                tiers: { 8: "+10", 16: "+12", 24: "+14", 32: "+16", 40: "+18" },
+                subs: { RUN: 16, WHM: 16, RDM: 16 },
+                spells: { 555: 4, 531: 4, 672: 4, 702: 8, 726: 8 }
+            },
+            "Max HP Boost": {
+                tiers: { 8: "+30", 16: "+60", 24: "+120", 32: "+180", 40: "+240", 48: "+280" },
+                subs: { RUN: 16, MNK: 16, NIN: 16, WAR: 8, PLD: 8 },
+                spells: { 629: 4, 564: 4, 628: 4, 685: 4, 695: 4, 706: 4, 711: 8 }
+            },
+            "Max MP Boost": {
+                tiers: { 8: "+10", 16: "+20", 24: "+40", 32: "+60" },
+                subs: { SMN: 16, GEO: 8, SCH: 8 },
+                spells: { 517: 4, 534: 4, 563: 4, 668: 4, 694: 4 }
+            },
+            "Plantoid Killer": {
+                tiers: { 8: "Tier I" },
+                subs: {},
+                spells: { 551: 4, 543: 4, 652: 4 }
+            },
+            "Rapid Shot": {
+                tiers: { 8: "Tier I" },
+                subs: { RNG: 8, COR: 8 },
+                spells: { 638: 4, 569: 4, 631: 4 }
+            },
+            "Resist Silence": {
+                tiers: { 8: "Tier I" },
+                subs: { BRD: 8, SCH: 8 },
+                spells: { 705: 8 }
+            },
+            "Resist Gravity": {
+                tiers: { 8: "Tier I", 16: "Tier II", 24: "Tier III" },
+                subs: { THF: 16 },
+                spells: { 574: 4, 648: 4 }
+            },
+            "Resist Sleep": {
+                tiers: { 8: "Tier I", 16: "Tier II", 24: "Tier III", 32: "Tier IV" },
+                subs: { PLD: 16 },
+                spells: { 549: 4, 578: 4, 593: 4, 576: 4, 645: 4 }
+            },
+            "Skillchain Bonus": {
+                tiers: { 8: "+8%", 16: "+12%", 24: "+16%", 32: "+20%", 40: "+23%" },
+                subs: { DNC: 8 },
+                spells: { 666: 6, 670: 6, 693: 6, 704: 8 }
+            },
+            "Store TP": {
+                tiers: { 8: "+10", 16: "+15", 24: "+20", 32: "+25", 40: "+30" },
+                subs: { SAM: 16 },
+                spells: { 545: 4, 640: 4, 674: 4, 692: 4, 713: 8 }
+            },
+            "Undead Killer": {
+                tiers: { 8: "Tier I" },
+                subs: { PLD: 8 },
+                spells: { 529: 4, 527: 4 }
+            },
+            "Zanshin": {
+                tiers: { 8: "15%", 16: "25%", 24: "35%" },
+                subs: { SAM: 16 },
+                spells: { 665: 4, 669: 4 }
+            },
+            "Critical Attack Bonus": {
+                tiers: { 8: "+5%", 16: "+8%", 24: "+11%" },
+                subs: {},
+                spells: { 714: 8 }
+            },
+            "Inquartata": {
+                tiers: { 8: "+5%", 16: "+7%", 24: "+9%" },
+                subs: { RUN: 24 },
+                spells: { 723: 8 }
+            },
+            "Tenacity": {
+                tiers: { 8: "+5%", 16: "+7%", 24: "+9%" },
+                subs: { RUN: 24 },
+                spells: { 724: 8 }
+            },
+            "Magic Accuracy Bonus": {
+                tiers: { 8: "Tier I", 16: "Tier II", 24: "Tier III" },
+                subs: {},
+                spells: { 728: 8 }
+            },
+            "Magic Evasion Bonus": {
+                tiers: { 8: "Tier I", 16: "Tier II", 24: "Tier III" },
+                subs: {},
+                spells: { 725: 8 }
+            },
+            "Resist Slow": {
+                tiers: { 8: "Tier I" },
+                subs: { PUP: 16, BST: 16, SMN: 16, DNC: 8 },
+                spells: { 530: 4 }
+            }
+        };
+
+        const RAW_SPELLS = [
+            { id: 513, name: "Venom Shell", level: 42, cost: 3, element: 5, effects: ["Poison"], sc: [] },
+            { id: 515, name: "Maelstrom", level: 61, cost: 5, element: 5, effects: ["Str Down", "Nuke"], sc: [] },
+            { id: 517, name: "Metallic Body", level: 8, cost: 1, element: 3, effects: ["Stoneskin"], sc: [] },
+            { id: 519, name: "Screwdriver", level: 26, cost: 3, element: 15, effects: [], sc: ["Transfixion", "Scission"] },
+            { id: 521, name: "MP Drainkiss", level: 42, cost: 4, element: 7, effects: ["Aspir"], sc: [] },
+            { id: 522, name: "Death Ray", level: 34, cost: 2, element: 7, effects: ["Nuke"], sc: [] },
+            { id: 524, name: "Sandspin", level: 1, cost: 2, element: 3, effects: ["Accuracy Down", "Nuke"], sc: [] },
+            { id: 527, name: "Smite of Rage", level: 34, cost: 3, element: 15, effects: [], sc: ["Detonation"] },
+            { id: 529, name: "Bludgeon", level: 18, cost: 2, element: 15, effects: [], sc: ["Liquefaction"] },
+            { id: 530, name: "Refueling", level: 48, cost: 4, element: 2, effects: ["Haste"], sc: [] },
+            { id: 531, name: "Ice Break", level: 50, cost: 3, element: 1, effects: ["Bind", "Nuke"], sc: [] },
+            { id: 532, name: "Blitzstrahl", level: 44, cost: 4, element: 4, effects: ["Stun", "Nuke"], sc: [] },
+            { id: 533, name: "Self-Destruct", level: 50, cost: 3, element: 0, effects: ["Nuke"], sc: [] },
+            { id: 534, name: "Mysterious Light", level: 40, cost: 4, element: 2, effects: ["Gravity", "Nuke"], sc: [] },
+            { id: 535, name: "Cold Wave", level: 52, cost: 1, element: 1, effects: ["Frost"], sc: [] },
+            { id: 536, name: "Poison Breath", level: 22, cost: 1, element: 5, effects: ["Poison", "Nuke"], sc: [] },
+            { id: 537, name: "Stinking Gas", level: 44, cost: 2, element: 2, effects: ["Vit Down"], sc: [] },
+            { id: 538, name: "Memento Mori", level: 62, cost: 4, element: 1, effects: ["Magic Attack Boost"], sc: [] },
+            { id: 539, name: "Terror Touch", level: 40, cost: 3, element: 15, effects: ["Attack Down"], sc: ["Compression", "Reverberation"] },
+            { id: 540, name: "Spinal Cleave", level: 63, cost: 4, element: 15, effects: [], sc: ["Scission", "Detonation"] },
+            { id: 541, name: "Blood Saber", level: 48, cost: 2, element: 7, effects: ["Drain", "Nuke"], sc: [] },
+            { id: 542, name: "Digest", level: 36, cost: 2, element: 7, effects: ["Drain", "Nuke"], sc: [] },
+            { id: 543, name: "Mandibular Bite", level: 44, cost: 2, element: 15, effects: [], sc: ["Induration"] },
+            { id: 544, name: "Cursed Sphere", level: 18, cost: 2, element: 5, effects: ["Poison"], sc: [] },
+            { id: 545, name: "Sickle Slash", level: 48, cost: 4, element: 15, effects: [], sc: ["Compression"] },
+            { id: 547, name: "Cocoon", level: 8, cost: 1, element: 3, effects: ["Defense Boost"], sc: [] },
+            { id: 548, name: "Filamented Hold", level: 52, cost: 3, element: 3, effects: ["Slow"], sc: [] },
+            { id: 549, name: "Pollen", level: 1, cost: 1, element: 6, effects: ["Cure"], sc: [] },
+            { id: 551, name: "Power Attack", level: 4, cost: 1, element: 15, effects: [], sc: ["Reverberation"] },
+            { id: 554, name: "Death Scissors", level: 60, cost: 5, element: 15, effects: [], sc: ["Compression", "Reverberation"] },
+            { id: 555, name: "Magnetite Cloud", level: 46, cost: 3, element: 3, effects: ["Gravity", "Nuke"], sc: [] },
+            { id: 557, name: "Eyes On Me", level: 61, cost: 4, element: 7, effects: ["Nuke"], sc: [] },
+            { id: 560, name: "Frenetic Rip", level: 63, cost: 3, element: 15, effects: [], sc: ["Induration"] },
+            { id: 561, name: "Frightful Roar", level: 50, cost: 3, element: 2, effects: ["Defense Down"], sc: [] },
+            { id: 563, name: "Hecatomb Wave", level: 54, cost: 3, element: 2, effects: ["Blind", "Nuke"], sc: [] },
+            { id: 564, name: "Body Slam", level: 62, cost: 4, element: 15, effects: [], sc: ["Impaction"] },
+            { id: 565, name: "Radiant Breath", level: 54, cost: 4, element: 6, effects: ["Slow", "Silence", "Nuke"], sc: [] },
+            { id: 567, name: "Helldive", level: 16, cost: 2, element: 15, effects: [], sc: ["Transfixion"] },
+            { id: 569, name: "Jet Stream", level: 38, cost: 4, element: 15, effects: [], sc: ["Impaction"] },
+            { id: 570, name: "Blood Drain", level: 20, cost: 2, element: 7, effects: ["Drain", "Nuke"], sc: [] },
+            { id: 572, name: "Sound Blast", level: 32, cost: 1, element: 0, effects: ["Int Down"], sc: [] },
+            { id: 573, name: "Feather Tickle", level: 64, cost: 3, element: 2, effects: ["Reduce TP"], sc: ["Transfixion"] },
+            { id: 574, name: "Feather Barrier", level: 56, cost: 2, element: 2, effects: ["Evasion Boost"], sc: [] },
+            { id: 575, name: "Jettatura", level: 48, cost: 4, element: 7, effects: ["Terror"], sc: [] },
+            { id: 576, name: "Yawn", level: 64, cost: 3, element: 6, effects: ["Sleep"], sc: [] },
+            { id: 577, name: "Foot Kick", level: 1, cost: 2, element: 15, effects: [], sc: ["Detonation"] },
+            { id: 578, name: "Wild Carrot", level: 30, cost: 3, element: 6, effects: ["Cure"], sc: [] },
+            { id: 579, name: "Voracious Trunk", level: 64, cost: 4, element: 2, effects: ["Dispel"], sc: [] },
+            { id: 581, name: "Healing Breeze", level: 16, cost: 4, element: 2, effects: ["Cure"], sc: [] },
+            { id: 582, name: "Chaotic Eye", level: 32, cost: 2, element: 2, effects: ["Silence"], sc: [] },
+            { id: 584, name: "Sheep Song", level: 16, cost: 2, element: 6, effects: ["Sleep"], sc: [] },
+            { id: 585, name: "Ram Charge", level: 73, cost: 4, element: 15, effects: [], sc: ["Fragmentation"] },
+            { id: 587, name: "Claw Cyclone", level: 20, cost: 2, element: 15, effects: [], sc: ["Scission"] },
+            { id: 588, name: "Lowing", level: 71, cost: 2, element: 0, effects: ["Plague"], sc: [] },
+            { id: 589, name: "Dimensional Death", level: 60, cost: 5, element: 15, effects: [], sc: ["Impaction"] },
+            { id: 591, name: "Heat Breath", level: 71, cost: 4, element: 0, effects: ["Nuke"], sc: [] },
+            { id: 592, name: "Blank Gaze", level: 38, cost: 2, element: 6, effects: ["Dispel"], sc: [] },
+            { id: 593, name: "Magic Fruit", level: 58, cost: 3, element: 6, effects: ["Cure"], sc: [] },
+            { id: 594, name: "Uppercut", level: 38, cost: 3, element: 15, effects: [], sc: ["Liquefaction"] },
+            { id: 595, name: "1000 Needles", level: 62, cost: 5, element: 6, effects: ["Nuke"], sc: [] },
+            { id: 596, name: "Pinecone Bomb", level: 36, cost: 2, element: 15, effects: ["Sleep"], sc: ["Liquefaction"] },
+            { id: 597, name: "Sprout Smack", level: 4, cost: 2, element: 15, effects: ["Slow"], sc: ["Reverberation"] },
+            { id: 598, name: "Soporific", level: 24, cost: 4, element: 7, effects: ["Sleep"], sc: [] },
+            { id: 599, name: "Queasyshroom", level: 8, cost: 2, element: 15, effects: ["Poison"], sc: ["Compression"] },
+            { id: 603, name: "Wild Oats", level: 4, cost: 3, element: 15, effects: ["Vit Down"], sc: ["Transfixion"] },
+            { id: 604, name: "Bad Breath", level: 61, cost: 5, element: 3, effects: ["Multi-enfeeble"], sc: [] },
+            { id: 605, name: "Geist Wall", level: 46, cost: 3, element: 7, effects: ["Dispel"], sc: [] },
+            { id: 606, name: "Awful Eye", level: 46, cost: 2, element: 5, effects: ["Str Down"], sc: [] },
+            { id: 608, name: "Frost Breath", level: 66, cost: 3, element: 1, effects: ["Paralyze", "Nuke"], sc: [] },
+            { id: 610, name: "Infrasonics", level: 65, cost: 4, element: 1, effects: ["Evasion Down"], sc: [] },
+            { id: 611, name: "Disseverment", level: 72, cost: 5, element: 15, effects: ["Poison"], sc: ["Distortion"] },
+            { id: 612, name: "Actinic Burst", level: 74, cost: 4, element: 6, effects: ["Flash"], sc: [] },
+            { id: 613, name: "Reactor Cool", level: 74, cost: 5, element: 1, effects: ["Defense Boost", "Spikes"], sc: [] },
+            { id: 614, name: "Saline Coat", level: 72, cost: 3, element: 6, effects: ["Magic Defense Boost"], sc: [] },
+            { id: 615, name: "Plasma Charge", level: 75, cost: 5, element: 4, effects: ["Spikes"], sc: [] },
+            { id: 616, name: "Temporal Shift", level: 73, cost: 5, element: 4, effects: ["Stun"], sc: [] },
+            { id: 617, name: "Vertical Cleave", level: 75, cost: 3, element: 15, effects: [], sc: ["Gravitation"] },
+            { id: 618, name: "Blastbomb", level: 18, cost: 2, element: 0, effects: ["Bind", "Nuke"], sc: [] },
+            { id: 620, name: "Battle Dance", level: 12, cost: 3, element: 15, effects: ["Dex Down"], sc: ["Impaction"] },
+            { id: 621, name: "Sandspray", level: 66, cost: 2, element: 7, effects: ["Blind"], sc: [] },
+            { id: 622, name: "Grand Slam", level: 30, cost: 2, element: 15, effects: [], sc: ["Induration"] },
+            { id: 623, name: "Head Butt", level: 12, cost: 3, element: 15, effects: ["Stun"], sc: ["Impaction"] },
+            { id: 626, name: "Bomb Toss", level: 28, cost: 3, element: 0, effects: ["Nuke"], sc: [] },
+            { id: 628, name: "Frypan", level: 63, cost: 3, element: 15, effects: ["Stun"], sc: ["Impaction"] },
+            { id: 629, name: "Flying Hip Press", level: 58, cost: 3, element: 2, effects: ["Nuke"], sc: [] },
+            { id: 631, name: "Hydro Shot", level: 63, cost: 3, element: 15, effects: [], sc: ["Reverberation"] },
+            { id: 632, name: "Diamondhide", level: 67, cost: 3, element: 3, effects: ["Stoneskin"], sc: [] },
+            { id: 633, name: "Enervation", level: 67, cost: 5, element: 7, effects: ["Def Down", "MDef Down"], sc: [] },
+            { id: 634, name: "Light of Penance", level: 58, cost: 5, element: 6, effects: ["Blind", "Bind", "Reduce TP"], sc: [] },
+            { id: 636, name: "Warm-Up", level: 68, cost: 4, element: 3, effects: ["Acc Boost", "Eva Boost"], sc: [] },
+            { id: 637, name: "Firespit", level: 68, cost: 5, element: 0, effects: ["Nuke"], sc: [] },
+            { id: 638, name: "Feather Storm", level: 12, cost: 3, element: 15, effects: ["Poison"], sc: ["Transfixion"] },
+            { id: 640, name: "Tail Slap", level: 69, cost: 4, element: 15, effects: ["Stun"], sc: ["Reverberation"] },
+            { id: 641, name: "Hysteric Barrage", level: 69, cost: 5, element: 15, effects: [], sc: ["Detonation"] },
+            { id: 642, name: "Amplification", level: 70, cost: 3, element: 5, effects: ["Magic Attack Boost"], sc: [] },
+            { id: 643, name: "Cannonball", level: 70, cost: 3, element: 15, effects: [], sc: ["Fusion"] },
+            { id: 644, name: "Mind Blast", level: 73, cost: 4, element: 4, effects: ["Paralyze", "Nuke"], sc: [] },
+            { id: 645, name: "Exuviation", level: 75, cost: 4, element: 0, effects: ["Erase"], sc: [] },
+            { id: 646, name: "Magic Hammer", level: 74, cost: 4, element: 6, effects: ["Aspir", "Nuke"], sc: [] },
+            { id: 647, name: "Zephyr Mantle", level: 65, cost: 2, element: 2, effects: ["Blink"], sc: [] },
+            { id: 648, name: "Regurgitation", level: 69, cost: 1, element: 5, effects: ["Bind", "Nuke"], sc: [] },
+            { id: 650, name: "Seedspray", level: 61, cost: 4, element: 15, effects: ["Defense Down"], sc: ["Induration", "Detonation"] },
+            { id: 651, name: "Corrosive Ooze", level: 66, cost: 4, element: 5, effects: ["Def Down", "Atk Down", "Nuke"], sc: [] },
+            { id: 652, name: "Spiral Spin", level: 60, cost: 3, element: 15, effects: ["Acc Down"], sc: ["Transfixion"] },
+            { id: 653, name: "Asuran Claws", level: 70, cost: 2, element: 15, effects: [], sc: ["Liquefaction", "Impaction"] },
+            { id: 654, name: "Sub-zero Smash", level: 72, cost: 4, element: 15, effects: ["Paralyze"], sc: ["Fragmentation"] },
+            { id: 655, name: "Triumphant Roar", level: 71, cost: 3, element: 0, effects: ["Attack Boost"], sc: [] },
+            { id: 656, name: "Acrid Stream", level: 77, cost: 3, element: 5, effects: ["MDef Down", "Nuke"], sc: [] },
+            { id: 657, name: "Blazing Bound", level: 80, cost: 3, element: 0, effects: ["Nuke"], sc: [] },
+            { id: 658, name: "Plenilune Embrace", level: 76, cost: 4, element: 6, effects: ["Cure"], sc: [] },
+            { id: 659, name: "Demoralizing Roar", level: 80, cost: 4, element: 5, effects: [], sc: [] },
+            { id: 660, name: "Cimicine Discharge", level: 78, cost: 3, element: 3, effects: ["Slow"], sc: [] },
+            { id: 661, name: "Animating Wail", level: 79, cost: 5, element: 2, effects: ["Haste"], sc: [] },
+            { id: 662, name: "Battery Charge", level: 79, cost: 3, element: 6, effects: ["Refresh"], sc: [] },
+            { id: 663, name: "Leafstorm", level: 77, cost: 4, element: 2, effects: ["Nuke"], sc: [] },
+            { id: 664, name: "Regeneration", level: 78, cost: 2, element: 6, effects: ["Regen"], sc: [] },
+            { id: 665, name: "Final Sting", level: 81, cost: 1, element: 15, effects: [], sc: ["Fusion"] },
+            { id: 666, name: "Goblin Rush", level: 81, cost: 3, element: 15, effects: [], sc: ["Fusion"] },
+            { id: 667, name: "Vanity Dive", level: 82, cost: 2, element: 15, effects: [], sc: ["Scission"] },
+            { id: 668, name: "Magic Barrier", level: 82, cost: 3, element: 7, effects: ["Stoneskin"], sc: [] },
+            { id: 669, name: "Whirl of Rage", level: 83, cost: 2, element: 15, effects: ["Stun"], sc: ["Scission", "Detonation"] },
+            { id: 670, name: "Benthic Typhoon", level: 83, cost: 4, element: 15, effects: ["Defense Down"], sc: ["Gravitation", "Transfixion"] },
+            { id: 671, name: "Auroral Drape", level: 84, cost: 4, element: 2, effects: ["Silence", "Blind"], sc: [] },
+            { id: 672, name: "Osmosis", level: 84, cost: 5, element: 7, effects: ["Drain", "Nuke"], sc: [] },
+            { id: 673, name: "Quad. Continuum", level: 85, cost: 4, element: 15, effects: [], sc: ["Gravitation"] },
+            { id: 674, name: "Fantod", level: 85, cost: 1, element: 0, effects: ["Attack Boost"], sc: [] },
+            { id: 675, name: "Thermal Pulse", level: 86, cost: 3, element: 0, effects: ["Blind", "Nuke"], sc: [] },
+            { id: 677, name: "Empty Thrash", level: 87, cost: 3, element: 15, effects: [], sc: ["Compression", "Scission"] },
+            { id: 678, name: "Dream Flower", level: 87, cost: 3, element: 7, effects: ["Sleep"], sc: [] },
+            { id: 679, name: "Occultation", level: 88, cost: 3, element: 2, effects: ["Blink"], sc: [] },
+            { id: 680, name: "Charged Whisker", level: 88, cost: 5, element: 4, effects: ["Nuke"], sc: [] },
+            { id: 681, name: "Winds of Promy.", level: 89, cost: 5, element: 6, effects: ["Erase"], sc: [] },
+            { id: 682, name: "Delta Thrust", level: 89, cost: 2, element: 15, effects: ["Plague"], sc: ["Liquefaction", "Detonation"] },
+            { id: 683, name: "Evryone. Grudge", level: 90, cost: 4, element: 7, effects: ["Nuke"], sc: [] },
+            { id: 684, name: "Reaving Wind", level: 90, cost: 4, element: 2, effects: ["Reduce TP"], sc: [] },
+            { id: 685, name: "Barrier Tusk", level: 91, cost: 3, element: 3, effects: ["Phalanx"], sc: [] },
+            { id: 686, name: "Mortal Ray", level: 91, cost: 4, element: 7, effects: ["Doom"], sc: [] },
+            { id: 687, name: "Water Bomb", level: 92, cost: 2, element: 5, effects: ["Silence", "Nuke"], sc: [] },
+            { id: 688, name: "Heavy Strike", level: 92, cost: 2, element: 15, effects: [], sc: ["Fragmentation", "Transfixion"] },
+            { id: 689, name: "Dark Orb", level: 93, cost: 3, element: 7, effects: ["Nuke"], sc: [] },
+            { id: 690, name: "White Wind", level: 94, cost: 5, element: 2, effects: ["Cure"], sc: [] },
+            { id: 692, name: "Sudden Lunge", level: 95, cost: 4, element: 15, effects: ["Stun"], sc: ["Detonation", "Impaction"] },
+            { id: 693, name: "Quadrastrike", level: 96, cost: 5, element: 15, effects: [], sc: ["Liquefaction", "Scission"] },
+            { id: 694, name: "Vapor Spray", level: 96, cost: 3, element: 5, effects: ["Nuke"], sc: [] },
+            { id: 695, name: "Thunder Breath", level: 97, cost: 4, element: 4, effects: ["Nuke"], sc: [] },
+            { id: 696, name: "O. Counterstance", level: 98, cost: 5, element: 0, effects: ["Counter"], sc: [] },
+            { id: 697, name: "Amorphic Spikes", level: 98, cost: 4, element: 15, effects: [], sc: ["Gravitation", "Transfixion"] },
+            { id: 698, name: "Wind Breath", level: 99, cost: 2, element: 2, effects: ["Nuke"], sc: [] },
+            { id: 699, name: "Barbed Crescent", level: 99, cost: 2, element: 15, effects: ["Acc Down"], sc: ["Distortion", "Liquefaction"] },
+            { id: 700, name: "Nat. Meditation", level: 99, cost: 6, element: 0, effects: ["Attack Boost"], sc: [] },
+            { id: 701, name: "Tem. Upheaval", level: 99, cost: 6, element: 2, effects: ["Nuke"], sc: [] },
+            { id: 702, name: "Rending Deluge", level: 99, cost: 6, element: 5, effects: ["Dispel", "Nuke"], sc: [] },
+            { id: 703, name: "Embalming Earth", level: 99, cost: 6, element: 3, effects: ["Slow", "Nuke"], sc: [] },
+            { id: 704, name: "Paralyzing Triad", level: 99, cost: 6, element: 15, effects: ["Paralyze"], sc: ["Gravitation"] },
+            { id: 705, name: "Foul Waters", level: 99, cost: 3, element: 5, effects: ["Drown", "Nuke"], sc: [] },
+            { id: 706, name: "Glutinous Dart", level: 99, cost: 2, element: 15, effects: [], sc: ["Fragmentation"] },
+            { id: 707, name: "Retinal Glare", level: 99, cost: 5, element: 6, effects: ["Flash", "Nuke"], sc: [] },
+            { id: 708, name: "Subduction", level: 99, cost: 6, element: 2, effects: ["Gravity", "Nuke"], sc: [] },
+            { id: 709, name: "Thrashing Assault", level: 99, cost: 7, element: 15, effects: [], sc: ["Fusion"] },
+            { id: 710, name: "Erratic Flutter", level: 99, cost: 6, element: 2, effects: ["Haste"], sc: [] },
+            { id: 711, name: "Restoral", level: 99, cost: 7, element: 6, effects: ["Cure"], sc: [] },
+            { id: 712, name: "Rail Cannon", level: 99, cost: 6, element: 6, effects: ["Nuke"], sc: [] },
+            { id: 713, name: "Diffusion Ray", level: 99, cost: 6, element: 6, effects: ["Nuke"], sc: [] },
+            { id: 714, name: "Sinker Drill", level: 99, cost: 6, element: 15, effects: [], sc: ["Gravitation", "Reverberation"] },
+            { id: 715, name: "Molting Plumage", level: 99, cost: 6, element: 2, effects: ["Nuke"], sc: [] },
+            { id: 716, name: "Nectarous Deluge", level: 99, cost: 6, element: 5, effects: ["Poison", "Nuke"], sc: [] },
+            { id: 717, name: "Sweeping Gouge", level: 99, cost: 6, element: 15, effects: ["Defense Down"], sc: ["Fragmentation", "Scission"] },
+            { id: 718, name: "Atra. Libations", level: 99, cost: 6, element: 7, effects: ["Drain", "Nuke"], sc: [] },
+            { id: 719, name: "Searing Tempest", level: 99, cost: 8, element: 0, effects: ["Burn", "Nuke"], sc: [] },
+            { id: 720, name: "Spectral Floe", level: 99, cost: 8, element: 1, effects: ["Terror", "Nuke"], sc: [] },
+            { id: 721, name: "Anvil Lightning", level: 99, cost: 8, element: 4, effects: ["Stun", "Nuke"], sc: [] },
+            { id: 722, name: "Entomb", level: 99, cost: 8, element: 3, effects: ["Petrify", "Nuke"], sc: [] },
+            { id: 723, name: "Saurian Slide", level: 99, cost: 7, element: 15, effects: ["Attack Down"], sc: ["Fragmentation", "Distortion"] },
+            { id: 724, name: "Palling Salvo", level: 99, cost: 7, element: 7, effects: ["Bio", "Nuke"], sc: [] },
+            { id: 725, name: "Blinding Fulgor", level: 99, cost: 8, element: 6, effects: ["Flash", "Nuke"], sc: [] },
+            { id: 726, name: "Scouring Spate", level: 99, cost: 8, element: 5, effects: ["Attack Down", "Nuke"], sc: [] },
+            { id: 727, name: "Silent Storm", level: 99, cost: 8, element: 2, effects: ["Silence", "Nuke"], sc: [] },
+            { id: 728, name: "Tenebral Crush", level: 99, cost: 8, element: 7, effects: ["Defense Down", "Nuke"], sc: [] }
+        ];
+
+        const SPELL_STATS = {
+            513: { MND: 2 }, 515: { INT: 2, MND: 2 }, 517: { VIT: 1 }, 519: { VIT: 1, CHR: 1 },
+            521: { MP: 5 }, 522: { HP: -5, MP: 5 }, 524: { VIT: 1 }, 527: { AGI: 3 },
+            529: { STR: 1 }, 530: { AGI: 2 }, 531: { INT: 1 }, 532: { DEX: 3 },
+            533: { STR: 2 }, 534: { CHR: 3 }, 535: { HP: -5, MP: 5, INT: 1 }, 536: { MND: 1 },
+            537: { AGI: 1 }, 538: { INT: 1 }, 539: { HP: -5, MP: 10 }, 540: { VIT: 2, INT: 1, MND: 1 },
+            541: { HP: -5, MP: 5 }, 542: { HP: -5, MP: 5 }, 543: { INT: 1 }, 544: { MND: 1 },
+            545: { HP: -5, MP: 15 }, 547: { VIT: 3 }, 548: { VIT: 1 }, 549: { CHR: 1, HP: 5 },
+            551: { MND: 1 }, 554: { HP: 5, STR: 2 }, 555: { VIT: 2 }, 557: { HP: -5, MP: 15, CHR: 1 },
+            560: { DEX: 1 }, 561: { AGI: 2 }, 563: { AGI: 1 }, 564: { VIT: 2 },
+            565: { CHR: 1, HP: 5 }, 567: { CHR: 1, HP: 5 }, 569: { DEX: 2 }, 570: { HP: -5, MP: 5 },
+            572: { CHR: 1 }, 573: { AGI: 1 }, 574: { AGI: 2 }, 575: { MP: 15 },
+            576: { CHR: 1, HP: 5 }, 577: { AGI: 1 }, 578: { HP: 5 }, 579: { AGI: 2 },
+            581: { CHR: 2, HP: 10 }, 582: { AGI: 1 }, 584: { CHR: 1, HP: 5 }, 585: { HP: 5, STR: 3, DEX: 2 },
+            587: { STR: 1 }, 588: { HP: 10 }, 589: { DEX: 1 }, 591: { HP: 5 },
+            592: { MP: 5 }, 593: { CHR: 1, HP: 5 }, 594: { STR: 2, DEX: 1 }, 595: { VIT: 3, AGI: 3 },
+            596: { STR: 1 }, 597: { MND: 1 }, 598: { HP: -5, MP: 5 }, 599: { HP: -5, MP: 5, INT: 1 },
+            603: { CHR: 1, HP: 10 }, 604: { INT: 2, MND: 2 }, 605: { HP: -5, MP: 10 }, 606: { MND: 1 },
+            608: { INT: 2 }, 610: { INT: 1 }, 611: { INT: 1, MND: -1 }, 612: { CHR: 2, HP: 20 },
+            613: { INT: 3, MND: 3 }, 614: { VIT: 2, AGI: 2, MP: 10 }, 615: { STR: 3, DEX: 3 },
+            616: { HP: 10, MP: 15 }, 617: { VIT: 1, HP: -5, MP: 5 }, 618: { STR: 1 }, 620: { DEX: 2 },
+            621: { VIT: 1 }, 622: { VIT: 1 }, 623: { DEX: 2 }, 626: { STR: 2 },
+            628: { DEX: 2 }, 629: { AGI: 1 }, 631: { MND: 2 }, 632: { VIT: 1 },
+            633: { HP: -5, MP: 5 }, 634: { CHR: 1, HP: 5 }, 636: { VIT: 1 }, 637: { STR: 3 },
+            638: { CHR: 2, HP: 5 }, 640: { MND: 1 }, 641: { DEX: 2, AGI: 1 }, 642: { HP: -5, MP: 5 },
+            643: { STR: 1, DEX: 1 }, 644: { MP: 5, MND: 1 }, 645: { HP: 5, MP: 5, CHR: 1 }, 646: { MND: 2 },
+            647: { AGI: 2 }, 648: { INT: 1, MND: 1 }, 650: { VIT: 1 }, 651: { HP: -10, MP: 10 },
+            652: { AGI: 1 }, 653: { STR: 3 }, 654: { HP: 10, VIT: 3 }, 655: { STR: 3 },
+            656: { DEX: 2, MND: 2 }, 657: { VIT: 2, AGI: 1 }, 658: { MP: 5, STR: 2, CHR: 2 },
+            659: { STR: 2, VIT: 3 }, 660: { DEX: 1, AGI: 2 }, 661: { HP: 20 }, 662: { MP: 10, MND: 1 },
+            663: { MP: 3, CHR: 2 }, 664: { MND: 2 }, 665: { HP: -20, AGI: 5 }, 666: { HP: 10, DEX: 2, MND: -3 },
+            667: { AGI: 3, CHR: -2 }, 668: { MP: 7, INT: 2 }, 669: { STR: 2, DEX: 2 },
+            670: { STR: 2, VIT: 2, DEX: -1, AGI: -1 }, 671: { INT: 3, CHR: -2 }, 672: { MND: 3, CHR: -2 },
+            673: { STR: 3, CHR: -2 }, 674: { STR: 1, DEX: 2, AGI: 2 }, 675: { VIT: 2 }, 677: { STR: 3, CHR: -2 },
+            678: { HP: 5, MP: 5, CHR: 2 }, 679: { AGI: 4, VIT: 3 }, 680: { DEX: 2, INT: 2 },
+            681: { MND: 3, CHR: -2 }, 682: { HP: 15, VIT: 2 }, 683: { INT: 2, MND: 2 },
+            684: { STR: 2, AGI: 2 }, 685: { HP: 15, VIT: 4 }, 686: { STR: 2, MND: 1 },
+            687: { MP: 20, INT: 4, MND: 2 }, 688: { STR: 2 }, 689: { AGI: 2, INT: 2 },
+            690: { HP: 5, AGI: 1 }, 692: { AGI: 4, DEX: 1 }, 693: { STR: 3, CHR: 3 },
+            694: { HP: 15, VIT: 4 }, 695: { STR: 3, DEX: 3 }, 696: { HP: 10, VIT: 2 },
+            697: { DEX: 5, INT: 2 }, 698: { AGI: 2 }, 699: { DEX: 2, AGI: 4 },
+            700: { STR: 4, AGI: 4, DEX: 6 }, 701: { MP: 20, AGI: 4 }, 702: { MP: 15, VIT: 3, INT: 3 },
+            703: { HP: 15, STR: 3, VIT: 3 }, 704: { STR: 4, DEX: 4 }, 705: { MP: 15, MND: 2 },
+            706: { HP: 15 }, 707: { MP: 15, INT: 3, MND: 1 }, 708: { HP: 25, VIT: 6, INT: 4 },
+            709: { HP: 25, STR: 4, DEX: 4 }, 710: { HP: 15, AGI: 4, INT: 4 }, 711: { HP: 15, MP: 15, VIT: 4 },
+            712: { MP: 20, INT: 4, MND: 4 }, 713: { MP: 15, MND: 4, CHR: 4 }, 714: { STR: 4, DEX: 4, VIT: 4 },
+            715: { AGI: 8 }, 716: { MP: 15, MND: 4 }, 717: { HP: 25, VIT: 5 },
+            718: { MP: 20, INT: 3, MND: 3 }, 719: { HP: 30, STR: 8 }, 720: { MP: 30, INT: 8 },
+            721: { HP: 30, DEX: 8 }, 722: { MP: 20, VIT: 8, INT: 4, MND: 4 }, 723: { HP: 30, STR: 6, VIT: 6 },
+            724: { MP: 25, AGI: 6, MND: 6 }, 725: { HP: 30, STR: 4, DEX: 4, AGI: 4 }, 726: { MP: 30, MND: 8 },
+            727: { HP: 30, AGI: 8 }, 728: { MP: 30, VIT: 4, INT: 4, MND: 4 }
+        };
+
+        const STAT_ORDER = ["HP", "MP", "STR", "DEX", "VIT", "AGI", "INT", "MND", "CHR"];
+
+        const SPELLS_BY_ID = {};
+        const SPELLS_LIST = RAW_SPELLS.map(spell => {
+            let traitName = null;
+            let traitPoints = 0;
+            for (const [tName, tData] of Object.entries(TRAITS_DATA)) {
+                if (tData.spells[spell.id]) {
+                    traitName = tName;
+                    traitPoints = tData.spells[spell.id];
+                    break;
+                }
+            }
+            const stats = SPELL_STATS[spell.id] || {};
+            const enriched = { ...spell, traitName, traitPoints, stats };
+            SPELLS_BY_ID[spell.id] = enriched;
+            return enriched;
+        }).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+
+        /* ==========================================================================
+           2. APPLICATION STATE & FFXI RULES
+           ========================================================================== */
+        const state = {
+            level: 99,
+            merits: 5,
+            jp: 20,
+            subjob: "NONE",
+            equippedIds: [],
+            lockedIds: new Set(),
+            search: "",
+            traitFilter: "ALL",
+            elementFilter: "ALL",
+            hideAboveLevel: false
+        };
+
+        function getLimits() {
+            const lv = Math.max(1, Math.min(99, state.level));
+            const tier = Math.floor((lv - 1) / 10);
+            const basePoints = 10 + tier * 5;
+            const maxSlots = Math.min(20, 6 + tier * 2);
+            const maxPoints = basePoints + state.merits + state.jp;
+            return { maxPoints, maxSlots };
+        }
+
+        function getUsedPoints() {
+            return state.equippedIds.reduce((sum, id) => sum + (SPELLS_BY_ID[id]?.cost || 0), 0);
+        }
+
+        function showToast(message, type = "info", action = null) {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            toast.className = `toast ${type === "error" ? "toast-error" : "toast-info"}`;
+
+            const textSpan = document.createElement("span");
+            textSpan.textContent = message;
+            toast.appendChild(textSpan);
+
+            const duration = action ? 6000 : 2600;
+            let dismissed = false;
+
+            const dismiss = () => {
+                if (dismissed) return;
+                dismissed = true;
+                toast.style.opacity = "0";
+                toast.style.transition = "opacity 0.25s ease";
+                setTimeout(() => toast.remove(), 250);
+            };
+
+            if (action && action.label && typeof action.onClick === "function") {
+                const actionBtn = document.createElement("button");
+                actionBtn.className = "btn btn-cyan";
+                actionBtn.style.padding = "2px 8px";
+                actionBtn.style.fontSize = "11px";
+                actionBtn.style.marginLeft = "6px";
+                actionBtn.textContent = action.label;
+                actionBtn.addEventListener("click", () => {
+                    action.onClick();
+                    dismiss();
+                });
+                toast.appendChild(actionBtn);
+            }
+
+            container.appendChild(toast);
+            setTimeout(dismiss, duration);
+        }
+
+        function equipSpell(spellId) {
+            spellId = Number(spellId);
+            const spell = SPELLS_BY_ID[spellId];
+            if (!spell) return;
+            if (state.equippedIds.includes(spellId)) {
+                showToast(`${spell.name} is already equipped.`);
+                return;
+            }
+            const { maxPoints, maxSlots } = getLimits();
+            const usedPoints = getUsedPoints();
+            if (state.equippedIds.length >= maxSlots) {
+                showToast(`Spell Slot limit reached (${maxSlots}/${maxSlots}).`, "error");
+                return;
+            }
+            if (usedPoints + spell.cost > maxPoints) {
+                showToast(`Not enough Set Points for ${spell.name} (Needs ${spell.cost}, ${maxPoints - usedPoints} left).`, "error");
+                return;
+            }
+            state.equippedIds.push(spellId);
+            renderAll();
+        }
+
+        function unequipSpell(spellId) {
+            spellId = Number(spellId);
+            state.equippedIds = state.equippedIds.filter(id => id !== spellId);
+            state.lockedIds.delete(spellId);
+            renderAll();
+        }
+
+        function toggleLockSpell(spellId) {
+            spellId = Number(spellId);
+            if (state.lockedIds.has(spellId)) state.lockedIds.delete(spellId);
+            else state.lockedIds.add(spellId);
+            renderEquippedSpells();
+        }
+
+        function clearSet() {
+            if (state.equippedIds.length === 0) {
+                showToast("Spell set is already empty.");
+                return;
+            }
+            const prevEquipped = [...state.equippedIds];
+            const prevLocked = new Set(state.lockedIds);
+
+            state.equippedIds = [];
+            state.lockedIds.clear();
+            renderAll();
+
+            showToast(`Cleared ${prevEquipped.length} spell${prevEquipped.length === 1 ? "" : "s"}.`, "info", {
+                label: "UNDO",
+                onClick: () => {
+                    state.equippedIds = prevEquipped;
+                    state.lockedIds = prevLocked;
+                    renderAll();
+                    showToast(`Restored ${prevEquipped.length} spell${prevEquipped.length === 1 ? "" : "s"}.`);
+                }
+            });
+        }
+
+        function aggregateStats(spellIds) {
+            const totals = {};
+            spellIds.forEach(id => {
+                const stats = SPELLS_BY_ID[id]?.stats;
+                if (!stats) return;
+                for (const [k, v] of Object.entries(stats)) {
+                    totals[k] = (totals[k] || 0) + v;
+                }
+            });
+            return totals;
+        }
+
+        function renderStatBadgesHtml(statsObj) {
+            const entries = STAT_ORDER.filter(k => statsObj[k] && statsObj[k] !== 0);
+            if (entries.length === 0) {
+                return `<span style="font-size:11.5px;color:#64748b;font-style:italic;">No stat bonuses yet</span>`;
+            }
+            return entries.map(k => {
+                const val = statsObj[k];
+                const sign = val > 0 ? "+" : "";
+                return `<span class="pill-stat ${val < 0 ? "pill-stat-neg" : ""}">${k}${sign}${val}</span>`;
+            }).join("");
+        }
+
+        /* ==========================================================================
+           3. RENDERING FUNCTIONS
+           ========================================================================== */
+        function renderResourceMeters() {
+            const { maxPoints, maxSlots } = getLimits();
+            const usedSlots = state.equippedIds.length;
+            const usedPoints = getUsedPoints();
+
+            const slotsCounter = document.getElementById("slotsCounter");
+            const slotsBar = document.getElementById("slotsBar");
+            const pointsCounter = document.getElementById("pointsCounter");
+            const pointsBar = document.getElementById("pointsBar");
+            const slotSummary = document.getElementById("equippedSlotSummary");
+            const remainingPts = document.getElementById("equippedRemainingPts");
+
+            slotsCounter.textContent = `${usedSlots} / ${maxSlots}`;
+            slotSummary.textContent = `${usedSlots}/${maxSlots} slots`;
+            slotsBar.style.width = `${Math.min(100, (usedSlots / maxSlots) * 100)}%`;
+            slotsCounter.className = `meter-val ${usedSlots > maxSlots ? "text-red" : "text-cyan"}`;
+            slotsBar.className = `meter-fill ${usedSlots > maxSlots ? "fill-over" : "fill-slots"}`;
+
+            pointsCounter.textContent = `${usedPoints} / ${maxPoints}`;
+            pointsBar.style.width = `${Math.min(100, (usedPoints / maxPoints) * 100)}%`;
+            if (usedPoints > maxPoints) {
+                pointsCounter.className = "meter-val text-red";
+                pointsBar.className = "meter-fill fill-over";
+                remainingPts.textContent = `${usedPoints - maxPoints} pts OVER!`;
+                remainingPts.className = "text-red";
+            } else {
+                pointsCounter.className = "meter-val text-magenta";
+                pointsBar.className = "meter-fill fill-points";
+                remainingPts.textContent = `${maxPoints - usedPoints} pts left`;
+                remainingPts.className = "text-cyan";
+            }
+        }
+
+        function renderAvailableSpells() {
+            const container = document.getElementById("availableSpellsList");
+            const countBadge = document.getElementById("availableCountBadge");
+            const { maxPoints, maxSlots } = getLimits();
+            const usedPoints = getUsedPoints();
+            const usedSlots = state.equippedIds.length;
+            const query = state.search.trim().toLowerCase();
+
+            const filtered = SPELLS_LIST.filter(spell => {
+                if (state.hideAboveLevel && spell.level > state.level) return false;
+                if (state.traitFilter !== "ALL" && spell.traitName !== state.traitFilter) return false;
+                if (state.elementFilter !== "ALL" && String(spell.element) !== state.elementFilter) return false;
+                if (query) {
+                    const statKeys = Object.keys(spell.stats || {});
+                    const haystack = [spell.name, spell.traitName || "", ...spell.effects, ...spell.sc, ...statKeys].join(" ").toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+                return true;
+            });
+
+            countBadge.textContent = `${filtered.length}/${SPELLS_LIST.length}`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div style="text-align:center;padding:28px 10px;color:#64748b;font-size:12.5px;">No Blue Magic spells match your filters.</div>`;
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            filtered.forEach(spell => {
+                const isEquipped = state.equippedIds.includes(spell.id);
+                const cannotFit = !isEquipped && (usedSlots >= maxSlots || usedPoints + spell.cost > maxPoints);
+                const elem = ELEMENTS[spell.element] || ELEMENTS[15];
+
+                const card = document.createElement("div");
+                card.className = `spell-card ${isEquipped ? "is-equipped" : (cannotFit ? "is-disabled" : "")}`;
+                card.draggable = !isEquipped && !cannotFit;
+
+                card.addEventListener("click", () => {
+                    if (isEquipped) unequipSpell(spell.id);
+                    else equipSpell(spell.id);
+                });
+
+                card.addEventListener("dragstart", (e) => {
+                    e.dataTransfer.setData("text/plain", JSON.stringify({ id: spell.id, source: "available" }));
+                    e.dataTransfer.effectAllowed = "copy";
+                });
+
+                const rightTag = spell.sc.length > 0
+                    ? `<span class="pill pill-sc">${spell.sc.join("/")}</span>`
+                    : `<span class="pill" style="color:${elem.color};background:${elem.bg};border:1px solid ${elem.border};">${elem.name}</span>`;
+
+                const statEntries = STAT_ORDER.filter(k => spell.stats[k] && spell.stats[k] !== 0);
+                const statsRowHtml = statEntries.length > 0
+                    ? `<div class="spell-stats-row">${statEntries.map(k => {
+                        const v = spell.stats[k];
+                        return `<span class="pill-stat ${v < 0 ? "pill-stat-neg" : ""}">${k}${v > 0 ? "+" : ""}${v}</span>`;
+                    }).join("")}</div>`
+                    : "";
+
+                card.innerHTML = `
+                    <div class="spell-top">
+                        <div class="spell-name-wrap">
+                            <span class="dot" style="background:${elem.color};box-shadow:0 0 6px ${elem.color};"></span>
+                            <span class="spell-name">${spell.name}</span>
+                            ${isEquipped ? `<span class="pill pill-set">SET</span>` : ""}
+                        </div>
+                        <div class="spell-meta">
+                            <span style="color:#cbd5e1;">Lv${spell.level}</span>
+                            <span class="pill pill-cost ${cannotFit ? "pill-cost-over" : ""}">${spell.cost}p</span>
+                        </div>
+                    </div>
+                    <div class="spell-bottom">
+                        <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;">
+                            ${spell.traitName
+                                ? `<span class="pill pill-trait">${spell.traitName} <strong style="font-family:var(--font-mono);color:#fff;">+${spell.traitPoints}</strong></span>`
+                                : `<span style="font-size:11.5px;color:#64748b;font-style:italic;">No Trait</span>`
+                            }
+                        </div>
+                        ${rightTag}
+                    </div>
+                    ${statsRowHtml}
+                `;
+                fragment.appendChild(card);
+            });
+
+            container.innerHTML = "";
+            container.appendChild(fragment);
+        }
+
+        function renderEquippedSpells() {
+            const container = document.getElementById("equippedSpellsList");
+            const { maxSlots } = getLimits();
+            const fragment = document.createDocumentFragment();
+
+            state.equippedIds.forEach((id, index) => {
+                const spell = SPELLS_BY_ID[id];
+                if (!spell) return;
+                const elem = ELEMENTS[spell.element] || ELEMENTS[15];
+                const isLocked = state.lockedIds.has(spell.id);
+
+                const card = document.createElement("div");
+                card.className = `equipped-card ${isLocked ? "is-locked" : ""}`;
+                card.draggable = true;
+
+                card.addEventListener("dragstart", (e) => {
+                    e.dataTransfer.setData("text/plain", JSON.stringify({ id: spell.id, source: "equipped" }));
+                    e.dataTransfer.effectAllowed = "move";
+                });
+                card.addEventListener("click", () => unequipSpell(spell.id));
+
+                card.innerHTML = `
+                    <div class="equipped-left">
+                        <span class="slot-num">${String(index + 1).padStart(2, "0")}</span>
+                        <span class="dot" style="background:${elem.color};box-shadow:0 0 6px ${elem.color};"></span>
+                        <div class="equipped-info">
+                            <div class="spell-name" title="${spell.name}">${spell.name}</div>
+                            <div class="equipped-sub">
+                                ${spell.traitName
+                                    ? `<span class="text-cyan">${spell.traitName}</span> <strong style="font-family:var(--font-mono);color:#fff;">+${spell.traitPoints}</strong>`
+                                    : `<span style="font-style:italic;color:#64748b;">No Trait</span>`
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="equipped-actions">
+                        <span class="pill pill-cost">${spell.cost}p</span>
+                        <button class="icon-btn lock-btn ${isLocked ? "lock-on" : ""}" title="${isLocked ? "Unlock spell" : "Lock spell for Optimizer"}">${isLocked ? "🔒" : "🔓"}</button>
+                        <button class="icon-btn remove-btn" title="Remove spell">&times;</button>
+                    </div>
+                `;
+
+                card.querySelector(".lock-btn").addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    toggleLockSpell(spell.id);
+                });
+                card.querySelector(".remove-btn").addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    unequipSpell(spell.id);
+                });
+                fragment.appendChild(card);
+            });
+
+            const emptyCount = Math.max(0, maxSlots - state.equippedIds.length);
+            for (let i = 0; i < emptyCount; i++) {
+                const slotNum = state.equippedIds.length + i + 1;
+                const emptySlot = document.createElement("div");
+                emptySlot.className = "empty-slot";
+                emptySlot.innerHTML = `
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span class="slot-num">${String(slotNum).padStart(2, "0")}</span>
+                        <span>Empty Slot</span>
+                    </div>
+                    <span style="font-family:var(--font-mono);font-size:10.5px;text-transform:uppercase;opacity:0.6;">Drop</span>
+                `;
+                fragment.appendChild(emptySlot);
+            }
+
+            container.innerHTML = "";
+            container.appendChild(fragment);
+        }
+
+        function renderJobTraits() {
+            const container = document.getElementById("traitsContainer");
+            const activeBadge = document.getElementById("activeTraitsCount");
+            const buildingBadge = document.getElementById("buildingTraitsCount");
+            const statsBar = document.getElementById("passiveStatsBar");
+
+            statsBar.innerHTML = renderStatBadgesHtml(aggregateStats(state.equippedIds));
+
+            const traitTotals = {};
+            state.equippedIds.forEach(id => {
+                const spell = SPELLS_BY_ID[id];
+                if (spell && spell.traitName) {
+                    if (!traitTotals[spell.traitName]) traitTotals[spell.traitName] = { points: 0, spells: [] };
+                    traitTotals[spell.traitName].points += spell.traitPoints;
+                    traitTotals[spell.traitName].spells.push(spell);
+                }
+            });
+
+            const activeTraits = [];
+            const buildingTraits = [];
+
+            for (const [traitName, info] of Object.entries(traitTotals)) {
+                const def = TRAITS_DATA[traitName];
+                const tierKeys = Object.keys(def.tiers).map(Number).sort((a, b) => a - b);
+                let currentTierThreshold = 0;
+                let currentTierValue = null;
+
+                for (const t of tierKeys) {
+                    if (info.points >= t) {
+                        currentTierThreshold = t;
+                        currentTierValue = def.tiers[t];
+                    }
+                }
+
+                const subPts = state.subjob !== "NONE" ? (def.subs[state.subjob] || 0) : 0;
+                const subValue = subPts > 0 ? def.tiers[subPts] : null;
+                const entry = {
+                    name: traitName, points: info.points, spells: info.spells,
+                    def, tierKeys, currentTierThreshold, currentTierValue, subPts, subValue
+                };
+
+                if (currentTierThreshold >= 8) activeTraits.push(entry);
+                else buildingTraits.push(entry);
+            }
+
+            activeTraits.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+            buildingTraits.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+
+            activeBadge.textContent = `${activeTraits.length} Active`;
+            buildingBadge.textContent = `${buildingTraits.length} Building`;
+
+            if (activeTraits.length === 0 && buildingTraits.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center;padding:36px 14px;color:#64748b;">
+                        <p style="font-size:13px;font-weight:600;color:#94a3b8;">No Job Traits Synthesized Yet</p>
+                        <p style="font-size:11.5px;margin-top:4px;">Equip spells to accumulate 8+ points per trait.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = "";
+
+            activeTraits.forEach(t => {
+                const isTransformed = t.def.transforms && t.currentTierThreshold >= 16;
+                const maxTier = t.tierKeys[t.tierKeys.length - 1];
+                const progressPct = Math.min(100, (t.points / maxTier) * 100);
+
+                const tierNodesHtml = t.tierKeys.map(k => {
+                    const reached = t.points >= k;
+                    const cls = reached ? (isTransformed && k >= 16 ? "reached-trans" : "reached") : "";
+                    return `<span class="tier-node ${cls}">${k}</span>`;
+                }).join("");
+
+                const spellChips = t.spells.map(s =>
+                    `<span class="spell-chip">${s.name} <strong class="text-cyan" style="font-family:var(--font-mono);">+${s.traitPoints}</strong></span>`
+                ).join("");
+
+                let subBadgeHtml = "";
+                if (t.subValue) {
+                    const subWins = t.subPts > t.currentTierThreshold;
+                    const subTag = subWins ? `/${state.subjob}:${t.subValue} (Overrides)` : `/${state.subjob}:${t.subValue} (BLU Wins)`;
+                    subBadgeHtml = `<span class="pill pill-mono" style="background:rgba(251,191,36,0.14);color:var(--amber);border:1px solid rgba(251,191,36,0.4);font-size:10.5px;">${subTag}</span>`;
+                }
+
+                html += `
+                    <div class="trait-card ${isTransformed ? "trait-transformed" : "trait-active"}">
+                        <div class="trait-top">
+                            <div class="trait-title-wrap">
+                                <span class="trait-name">${t.name}</span>
+                                ${t.def.transforms
+                                    ? `<span class="pill pill-mono" style="${isTransformed ? "background:var(--magenta);color:#fff;font-weight:700;" : "background:rgba(168,85,247,0.22);color:#e9d5ff;border:1px solid rgba(168,85,247,0.5);"}">${t.def.transformLabel}</span>`
+                                    : ""
+                                }
+                                ${subBadgeHtml}
+                            </div>
+                            <div style="display:flex;align-items:baseline;gap:5px;flex-shrink:0;">
+                                <span class="trait-val ${isTransformed ? "text-magenta" : "text-green"}">${t.currentTierValue}</span>
+                                <span style="font-family:var(--font-mono);font-size:11.5px;color:#cbd5e1;">(${t.points}p)</span>
+                            </div>
+                        </div>
+                        <div class="trait-bar-row">
+                            <div class="trait-track">
+                                <div class="meter-fill ${isTransformed ? "trait-fill-trans" : "trait-fill-active"}" style="width:${progressPct}%;"></div>
+                            </div>
+                            <div class="tier-nodes">${tierNodesHtml}</div>
+                        </div>
+                        <div class="trait-chips">${spellChips}</div>
+                    </div>
+                `;
+            });
+
+            if (buildingTraits.length > 0) {
+                html += `<div class="section-divider">Building (&lt;8 pts)</div>`;
+                buildingTraits.forEach(t => {
+                    const pct = Math.min(100, (t.points / 8) * 100);
+                    const spellChips = t.spells.map(s =>
+                        `<span class="spell-chip">${s.name} <strong class="text-cyan" style="font-family:var(--font-mono);">+${s.traitPoints}</strong></span>`
+                    ).join("");
+
+                    html += `
+                        <div class="trait-card trait-building">
+                            <div class="trait-top">
+                                <div class="trait-title-wrap">
+                                    <span class="trait-name" style="font-size:13.5px;">${t.name}</span>
+                                    ${t.subValue ? `<span class="pill pill-mono" style="background:rgba(251,191,36,0.14);color:var(--amber);border:1px solid rgba(251,191,36,0.4);font-size:10.5px;">/${state.subjob}:${t.subValue}</span>` : ""}
+                                </div>
+                                <span class="text-cyan" style="font-family:var(--font-mono);font-size:12px;font-weight:700;">${t.points}/8 pts</span>
+                            </div>
+                            <div class="trait-track" style="margin-top:5px;">
+                                <div class="meter-fill trait-fill-build" style="width:${pct}%;"></div>
+                            </div>
+                            <div class="trait-chips">${spellChips}</div>
+                        </div>
+                    `;
+                });
+            }
+
+            container.innerHTML = html;
+        }
+
+        function renderAll() {
+            renderResourceMeters();
+            renderAvailableSpells();
+            renderEquippedSpells();
+            renderJobTraits();
+        }
+
+        /* ==========================================================================
+           4. WINDOWER 4 AZURESETS IMPORT / EXPORT ENGINE
+           ========================================================================== */
+        const SPELL_ALIASES = {
+            "sickel slash": "Sickle Slash",
+            "sub-zero smash": "Sub-zero Smash",
+            "everyone's grudge": "Evryone. Grudge",
+            "evryone. grudge": "Evryone. Grudge",
+            "nature's meditation": "Nat. Meditation",
+            "nat. meditation": "Nat. Meditation",
+            "winds of promyvion": "Winds of Promy.",
+            "winds of promy.": "Winds of Promy.",
+            "quadr. continuum": "Quad. Continuum",
+            "quad. continuum": "Quad. Continuum",
+            "tempestuous upheaval": "Tem. Upheaval",
+            "tem. upheaval": "Tem. Upheaval",
+            "atramentous libations": "Atra. Libations",
+            "atra. libations": "Atra. Libations",
+            "orcish counterstance": "O. Counterstance",
+            "o. counterstance": "O. Counterstance",
+            "sopoforic": "Soporific"
+        };
+
+        function findSpellByName(rawName) {
+            if (!rawName) return null;
+            const norm = rawName.trim().toLowerCase().replace(/\s+/g, " ");
+            const aliasTarget = SPELL_ALIASES[norm];
+            const searchName = aliasTarget ? aliasTarget.toLowerCase() : norm;
+            for (const sp of SPELLS_LIST) {
+                if (sp.name.toLowerCase() === searchName) return sp;
+            }
+            const stripped = searchName.replace(/[^a-z0-9]/g, "");
+            for (const sp of SPELLS_LIST) {
+                if (sp.name.toLowerCase().replace(/[^a-z0-9]/g, "") === stripped) return sp;
+            }
+            return null;
+        }
+
+        function sanitizeXmlTag(name) {
+            let clean = (name || "my_set").toLowerCase().trim().replace(/[^a-z0-9_-]/g, "_");
+            if (!clean || /^[0-9-]/.test(clean)) clean = "set_" + clean;
+            return clean;
+        }
+
+        function generateAzureSetsXml() {
+            const setName = sanitizeXmlTag(document.getElementById("exportSetName").value);
+            const format = document.getElementById("exportFormat").value;
+            const lowercase = document.getElementById("exportLowercase").checked;
+            const indent = format === "full" ? "            " : "    ";
+
+            const slotLines = state.equippedIds.map((id, idx) => {
+                const spell = SPELLS_BY_ID[id];
+                const slotTag = `slot${String(idx + 1).padStart(2, "0")}`;
+                const sName = lowercase ? spell.name.toLowerCase() : spell.name;
+                return `${indent}<${slotTag}>${sName}</${slotTag}>`;
+            });
+
+            const xml = format === "full"
+                ? `<?xml version="1.1" ?>\n<settings>\n    <global>\n        <spellsets>\n            <${setName}>\n${slotLines.join("\n")}\n            </${setName}>\n        </spellsets>\n    </global>\n</settings>`
+                : `<${setName}>\n${slotLines.join("\n")}\n</${setName}>`;
+
+            document.getElementById("exportXmlPreview").value = xml;
+            document.getElementById("exportSpellCount").textContent = `${state.equippedIds.length} spells`;
+            return { xml, setName };
+        }
+
+        let parsedImportSets = [];
+        let selectedImportSetIndex = 0;
+
+        function extractSlotsFromElement(el) {
+            const slots = [];
+            Array.from(el.children).forEach(child => {
+                const tag = child.tagName.toLowerCase();
+                if (/^slot\d{1,2}$/.test(tag)) {
+                    const val = child.textContent.trim();
+                    if (val) slots.push({ num: parseInt(tag.replace("slot", ""), 10), name: val });
+                }
+            });
+            slots.sort((a, b) => a.num - b.num);
+            return slots.map(s => s.name);
+        }
+
+        function parseAzureSetsInput(text) {
+            parsedImportSets = [];
+            selectedImportSetIndex = 0;
+            const trimmed = (text || "").trim();
+            if (!trimmed) {
+                updateImportPreviewUI();
+                return;
+            }
+
+            try {
+                const parser = new DOMParser();
+                let doc = parser.parseFromString(trimmed, "application/xml");
+                if (doc.querySelector("parsererror")) {
+                    doc = parser.parseFromString(`<root>${trimmed}</root>`, "application/xml");
+                }
+                if (!doc.querySelector("parsererror")) {
+                    const spellsetsNodes = doc.querySelectorAll("spellsets");
+                    if (spellsetsNodes.length > 0) {
+                        spellsetsNodes.forEach(ssNode => {
+                            Array.from(ssNode.children).forEach(setEl => {
+                                const spells = extractSlotsFromElement(setEl);
+                                if (spells.length > 0) parsedImportSets.push({ name: setEl.tagName, rawSpells: spells });
+                            });
+                        });
+                    } else {
+                        doc.querySelectorAll("*").forEach(el => {
+                            const spells = extractSlotsFromElement(el);
+                            if (spells.length > 0 && el.tagName.toLowerCase() !== "root") {
+                                parsedImportSets.push({ name: el.tagName, rawSpells: spells });
+                            }
+                        });
+                        if (parsedImportSets.length === 0) {
+                            const rootSpells = extractSlotsFromElement(doc.documentElement);
+                            if (rootSpells.length > 0) parsedImportSets.push({ name: "imported_set", rawSpells: rootSpells });
+                        }
+                    }
+                }
+            } catch (err) {
+                // Fallback below
+            }
+
+            if (parsedImportSets.length === 0) {
+                const regex = /<slot(\d{1,2})>\s*([^<]+?)\s*<\/slot\1>/gi;
+                const found = [];
+                let match;
+                while ((match = regex.exec(trimmed)) !== null) {
+                    found.push({ num: parseInt(match[1], 10), name: match[2].trim() });
+                }
+                if (found.length > 0) {
+                    found.sort((a, b) => a.num - b.num);
+                    parsedImportSets.push({ name: "imported_set", rawSpells: found.map(f => f.name) });
+                }
+            }
+
+            updateImportPreviewUI();
+        }
+
+        function updateImportPreviewUI() {
+            const pickerWrapper = document.getElementById("importSetPickerWrapper");
+            const pillsContainer = document.getElementById("importSetPills");
+            const previewBox = document.getElementById("importPreviewBox");
+            const loadBtn = document.getElementById("loadImportedSetBtn");
+
+            if (parsedImportSets.length === 0) {
+                pickerWrapper.classList.add("hidden");
+                previewBox.classList.add("hidden");
+                loadBtn.disabled = true;
+                return;
+            }
+
+            if (parsedImportSets.length > 1) {
+                pickerWrapper.classList.remove("hidden");
+                pillsContainer.innerHTML = "";
+                parsedImportSets.forEach((s, idx) => {
+                    const btn = document.createElement("button");
+                    const isSelected = idx === selectedImportSetIndex;
+                    btn.className = `btn ${isSelected ? "btn-cyan" : ""}`;
+                    btn.style.padding = "3px 9px";
+                    btn.style.fontSize = "11.5px";
+                    if (!isSelected) {
+                        btn.style.background = "#1e293b";
+                        btn.style.border = "1px solid #334155";
+                    }
+                    btn.textContent = `${s.name} (${s.rawSpells.length})`;
+                    btn.addEventListener("click", () => {
+                        selectedImportSetIndex = idx;
+                        updateImportPreviewUI();
+                    });
+                    pillsContainer.appendChild(btn);
+                });
+            } else {
+                pickerWrapper.classList.add("hidden");
+            }
+
+            const activeSet = parsedImportSets[selectedImportSetIndex];
+            const matched = [];
+            const unmatched = [];
+            const seenIds = new Set();
+
+            activeSet.rawSpells.forEach(rawName => {
+                const spell = findSpellByName(rawName);
+                if (spell) {
+                    if (!seenIds.has(spell.id)) {
+                        seenIds.add(spell.id);
+                        matched.push(spell);
+                    }
+                } else {
+                    unmatched.push(rawName);
+                }
+            });
+
+            const totalCost = matched.reduce((sum, s) => sum + s.cost, 0);
+            document.getElementById("importPreviewName").textContent = activeSet.name;
+            document.getElementById("importPreviewStats").textContent = `${matched.length} spells • ${totalCost} pts`;
+            document.getElementById("importPreviewSpells").innerHTML = matched.map(s =>
+                `<span class="spell-chip">${s.name} <strong class="text-magenta" style="font-family:var(--font-mono);">${s.cost}p</strong></span>`
+            ).join("");
+
+            const unmatchedBox = document.getElementById("importUnmatchedBox");
+            if (unmatched.length > 0) {
+                unmatchedBox.classList.remove("hidden");
+                unmatchedBox.textContent = `Unmatched spell names (${unmatched.length}): ${unmatched.join(", ")}`;
+            } else {
+                unmatchedBox.classList.add("hidden");
+            }
+
+            previewBox.classList.remove("hidden");
+            loadBtn.disabled = matched.length === 0;
+            loadBtn.dataset.matchedIds = JSON.stringify(matched.map(s => s.id));
+        }
+
+        /* ==========================================================================
+           5. PERSONAL STASH SETS & PROGRAMMATIC SPELL SET OPTIMIZER ENGINE
+           ========================================================================== */
+        const STASH_SETS = [
+            {
+                key: "base",
+                label: "base",
+                role: "General Melee",
+                category: "MELEE",
+                featured: true,
+                desc: "Triple Attack + Store TP + Utility",
+                spells: ["Sickle Slash", "Dream Flower", "Heavy Strike", "Barbed Crescent", "Thrashing Assault", "Erratic Flutter", "Sudden Lunge", "Empty Thrash", "Tail Slap", "Tenebral Crush", "Fantod", "Barrier Tusk", "White Wind", "Delta Thrust", "Cocoon", "Subduction", "Nat. Meditation", "Glutinous Dart", "Occultation", "Entomb"]
+            },
+            {
+                key: "highddspec",
+                label: "highddspec",
+                role: "High DD Spec",
+                category: "MELEE",
+                featured: true,
+                desc: "Max DW + Multi-Attack + Utility",
+                spells: ["Quad. Continuum", "Delta Thrust", "Heavy Strike", "Empty Thrash", "Sudden Lunge", "Molting Plumage", "Barbed Crescent", "Glutinous Dart", "Whirl of Rage", "Fantod", "Blazing Bound", "Erratic Flutter", "Thrashing Assault", "Sweeping Gouge", "Nat. Meditation", "Frightful Roar", "Winds of Promy.", "White Wind", "Cocoon"]
+            },
+            {
+                key: "bluaoenuke",
+                label: "bluaoenuke",
+                role: "AoE Nuke / Cleave",
+                category: "MAGIC",
+                featured: true,
+                desc: "Max MAB + Cleave + Survival",
+                spells: ["Tenebral Crush", "Magic Hammer", "Delta Thrust", "Entomb", "Battery Charge", "Barrier Tusk", "Magic Fruit", "Diamondhide", "Cocoon", "Glutinous Dart", "Spectral Floe", "Dream Flower", "Subduction", "Occultation", "Silent Storm", "Scouring Spate", "Barbed Crescent", "Water Bomb", "Magic Barrier"]
+            },
+            {
+                key: "bumba",
+                label: "bumba",
+                role: "Odyssey Bumba",
+                category: "ENDGAME",
+                featured: true,
+                desc: "TP Denial + MDef + Utility",
+                spells: ["Delta Thrust", "Amorphic Spikes", "Barbed Crescent", "Memento Mori", "Searing Tempest", "Ice Break", "Feather Tickle", "Reaving Wind", "Erratic Flutter", "Magnetite Cloud", "Water Bomb", "Rending Deluge", "Sheep Song", "Saline Coat", "Actinic Burst", "Plenilune Embrace", "Retinal Glare", "Jettatura", "Magic Barrier", "Tenebral Crush"]
+            },
+            {
+                key: "anvildps",
+                label: "anvildps",
+                role: "Anvil DPS",
+                category: "MELEE",
+                featured: false,
+                desc: "Melee DPS + Crit / Acc / STP",
+                spells: ["Empty Thrash", "Delta Thrust", "Heavy Strike", "Sudden Lunge", "Barbed Crescent", "Thrashing Assault", "Sweeping Gouge", "Fantod", "Sickel Slash", "Tail Slap", "Paralyzing Triad", "Sinker Drill", "Nat. Meditation", "Occultation", "Erratic Flutter", "Anvil Lightning", "Diffusion Ray", "Magic Fruit", "Cocoon"]
+            },
+            {
+                key: "exattackup",
+                label: "exattackup",
+                role: "Attack Bonus DD",
+                category: "MELEE",
+                featured: false,
+                desc: "Melee + High Attack Bonus",
+                spells: ["Sickle Slash", "Dream Flower", "Heavy Strike", "Barbed Crescent", "Erratic Flutter", "Thrashing Assault", "Sudden Lunge", "Empty Thrash", "Delta Thrust", "Tail Slap", "Cocoon", "White Wind", "Fantod", "Sweeping Gouge", "Embalming Earth", "Searing Tempest", "Glutinous Dart", "Nat. Meditation", "Barrier Tusk", "Occultation"]
+            },
+            {
+                key: "bluutil",
+                label: "bluutil",
+                role: "Hybrid Utility",
+                category: "MELEE",
+                featured: false,
+                desc: "Melee + Cleave + Dispel/Sleep",
+                spells: ["Dream Flower", "Delta Thrust", "Subduction", "Sweeping Gouge", "Cocoon", "Battery Charge", "Barrier Tusk", "White Wind", "Occultation", "Amorphic Spikes", "Empty Thrash", "Heavy Strike", "Spectral Floe", "Erratic Flutter", "Sudden Lunge", "Glutinous Dart", "Barbed Crescent", "Thrashing Assault", "Entomb", "Blank Gaze"]
+            },
+            {
+                key: "puremage",
+                label: "puremage",
+                role: "Pure Mage",
+                category: "MAGIC",
+                featured: false,
+                desc: "High MAB + Clear Mind + Nuking",
+                spells: ["Glutinous Dart", "Memento Mori", "Reactor Cool", "Spectral Floe", "Occultation", "Subduction", "Erratic Flutter", "Diamondhide", "Barrier Tusk", "Entomb", "Charged Whisker", "Cursed Sphere", "Magic Fruit", "Magic Hammer", "Dream Flower", "Tenebral Crush", "Sound Blast", "Battery Charge", "Filamented Hold", "Poison Breath"]
+            },
+            {
+                key: "blueva",
+                label: "blueva",
+                role: "Evasion Tank",
+                category: "TANK",
+                featured: false,
+                desc: "Max Evasion + Regen + Utility",
+                spells: ["Fantod", "Tenebral Crush", "Reaving Wind", "Cocoon", "Screwdriver", "Silent Storm", "Tem. Upheaval", "Dream Flower", "Sheep Song", "Rending Deluge", "White Wind", "Restoral", "Delta Thrust", "Barbed Crescent", "Occultation", "Erratic Flutter", "Temporal Shift", "Actinic Burst", "Sudden Lunge"]
+            },
+            {
+                key: "blutank",
+                label: "blutank",
+                role: "BLU Tank",
+                category: "TANK",
+                featured: false,
+                desc: "Enmity + DW + Mitigation",
+                spells: ["Sheep Song", "Frightful Roar", "Geist Wall", "Exuviation", "Cocoon", "Jettatura", "Dream Flower", "Blazing Bound", "Molting Plumage", "Mortal Ray", "Animating Wail", "Delta Thrust", "Quad. Continuum", "Barbed Crescent", "Occultation", "Entomb", "Barrier Tusk", "Battery Charge", "White Wind", "Erratic Flutter"]
+            },
+            {
+                key: "defense",
+                label: "defense",
+                role: "Defensive DD",
+                category: "TANK",
+                featured: false,
+                desc: "Melee + Saline Coat / Tusk",
+                spells: ["Cocoon", "Sickle Slash", "Dream Flower", "Heavy Strike", "Thrashing Assault", "Sudden Lunge", "Empty Thrash", "Erratic Flutter", "Barrier Tusk", "White Wind", "Occultation", "Delta Thrust", "Tail Slap", "Subduction", "Glutinous Dart", "Battery Charge", "Nat. Meditation", "Barbed Crescent", "Saline Coat", "Fantod"]
+            },
+            {
+                key: "tank",
+                label: "tank",
+                role: "Low-Pt Tank",
+                category: "TANK",
+                featured: false,
+                desc: "Compact Enmity + Regen + Cures",
+                spells: ["Healing Breeze", "Frightful Roar", "Wild Carrot", "Sheep Song", "Cocoon", "Feather Storm", "Cursed Sphere", "Screwdriver", "Geist Wall", "Stinking Gas", "Jettatura", "Wild Oats", "Helldive"]
+            },
+            {
+                key: "kalunga",
+                label: "kalunga",
+                role: "Odyssey Kalunga",
+                category: "ENDGAME",
+                featured: false,
+                desc: "Melee + MDB + Survival",
+                spells: ["Sickle Slash", "Heavy Strike", "Delta Thrust", "Plenilune Embrace", "Thrashing Assault", "Tail Slap", "Entomb", "Barbed Crescent", "Magic Barrier", "White Wind", "Cocoon", "Saline Coat", "Sudden Lunge", "Tenebral Crush", "Fantod", "Nat. Meditation", "Barrier Tusk", "Erratic Flutter", "Empty Thrash", "Glutinous Dart"]
+            },
+            {
+                key: "limbus",
+                label: "limbus",
+                role: "Limbus",
+                category: "ENDGAME",
+                featured: false,
+                desc: "AoE Sleep + Dispel + DD",
+                spells: ["Dream Flower", "Glutinous Dart", "Sheep Song", "Barbed Crescent", "Sweeping Gouge", "Erratic Flutter", "Battery Charge", "Barrier Tusk", "Heavy Strike", "Occultation", "Thrashing Assault", "Cocoon", "Amorphic Spikes", "Geist Wall", "Entomb", "Sudden Lunge", "Empty Thrash", "White Wind", "Delta Thrust", "Frightful Roar"]
+            },
+            {
+                key: "odyssey",
+                label: "odyssey",
+                role: "Odyssey",
+                category: "ENDGAME",
+                featured: false,
+                desc: "Evasion + Cleave + Melee",
+                spells: ["Barbed Crescent", "Delta Thrust", "Empty Thrash", "Heavy Strike", "Thrashing Assault", "Sudden Lunge", "Fantod", "Screwdriver", "Silent Storm", "Tem. Upheaval", "Occultation", "Dream Flower", "Sheep Song", "Nat. Meditation", "Cocoon", "Erratic Flutter", "Magic Fruit", "Regeneration", "Entomb", "Spectral Floe"]
+            },
+            {
+                key: "omenth",
+                label: "omenth",
+                role: "Omen TH",
+                category: "ENDGAME",
+                featured: false,
+                desc: "Treasure Hunter + Cleave",
+                spells: ["Evryone. Grudge", "Glutinous Dart", "Subduction", "Entomb", "Spectral Floe", "Charged Whisker", "Sudden Lunge", "Heavy Strike", "Sweeping Gouge", "Dream Flower", "White Wind", "Amorphic Spikes", "Empty Thrash", "Cocoon", "Delta Thrust", "Battery Charge", "Barbed Crescent", "Erratic Flutter", "Thrashing Assault"]
+            },
+            {
+                key: "sortie",
+                label: "sortie",
+                role: "Sortie",
+                category: "ENDGAME",
+                featured: false,
+                desc: "Max DW + Crit + TA + Utility",
+                spells: ["Blazing Bound", "Fantod", "Winds of Promy.", "Glutinous Dart", "Cocoon", "Heavy Strike", "Molting Plumage", "Empty Thrash", "Nat. Meditation", "Sinker Drill", "Thrashing Assault", "Delta Thrust", "Sudden Lunge", "Barbed Crescent", "Quad. Continuum", "Entomb", "Barrier Tusk", "Whirl of Rage", "White Wind", "Erratic Flutter"]
+            },
+            {
+                key: "tpdenial",
+                label: "tpdenial",
+                role: "TP Denial",
+                category: "ENDGAME",
+                featured: false,
+                desc: "Reaving Wind + Feather Tickle",
+                spells: ["Reaving Wind", "Occultation", "Delta Thrust", "Silent Storm", "Saline Coat", "Water Bomb", "Feather Tickle", "Barbed Crescent", "Magnetite Cloud", "Retinal Glare", "White Wind", "Searing Tempest", "Plenilune Embrace", "Tenebral Crush", "Sheep Song", "Magic Barrier", "Ice Break", "Erratic Flutter", "Barrier Tusk", "Battery Charge"]
+            },
+            {
+                key: "zahak",
+                label: "zahak",
+                role: "Zahak",
+                category: "ENDGAME",
+                featured: false,
+                desc: "STP + Crit + Acc + Multi-Hit",
+                spells: ["Paralyzing Triad", "Diffusion Ray", "Sickle Slash", "Empty Thrash", "Fantod", "Sinker Drill", "Anvil Lightning", "Tenebral Crush", "Sudden Lunge", "Erratic Flutter", "Delta Thrust", "Thrashing Assault", "Heavy Strike", "Barbed Crescent", "Tail Slap", "White Wind", "Cocoon", "Barrier Tusk", "Sheep Song"]
+            },
+            {
+                key: "vw1",
+                label: "vw1",
+                role: "Voidwatch 1",
+                category: "VOIDWATCH",
+                featured: false,
+                desc: "Fire / Ice / Earth / Water Procs",
+                spells: ["Firespit", "Heat Breath", "Thermal Pulse", "Blastbomb", "Infrasonics", "Frost Breath", "Ice Break", "Cold Wave", "Sandspin", "Magnetite Cloud", "Cimicine Discharge", "Bad Breath", "Acrid Stream", "Maelstrom", "Corrosive Ooze", "Cursed Sphere", "Awful Eye"]
+            },
+            {
+                key: "vw2",
+                label: "vw2",
+                role: "Voidwatch 2",
+                category: "VOIDWATCH",
+                featured: false,
+                desc: "Wind / Thunder / Light / Dark Procs",
+                spells: ["Hecatomb Wave", "Mysterious Light", "Leafstorm", "Reaving Wind", "Temporal Shift", "Mind Blast", "Blitzstrahl", "Charged Whisker", "Blank Gaze", "Radiant Breath", "Light of Penance", "Actinic Burst", "Death Ray", "Eyes On Me", "Sandspray"]
+            }
+        ];
+
+        function resolveStashSetMetrics(stashSet) {
+            const ids = [];
+            const seen = new Set();
+            stashSet.spells.forEach(name => {
+                const sp = findSpellByName(name);
+                if (sp && !seen.has(sp.id)) {
+                    seen.add(sp.id);
+                    ids.push(sp.id);
+                }
+            });
+            const totalPts = ids.reduce((sum, id) => sum + (SPELLS_BY_ID[id]?.cost || 0), 0);
+            const traitTotals = {};
+            ids.forEach(id => {
+                const sp = SPELLS_BY_ID[id];
+                if (sp && sp.traitName) {
+                    traitTotals[sp.traitName] = (traitTotals[sp.traitName] || 0) + sp.traitPoints;
+                }
+            });
+            const activeTraits = [];
+            for (const [tName, pts] of Object.entries(traitTotals)) {
+                const def = TRAITS_DATA[tName];
+                if (!def) continue;
+                const keys = Object.keys(def.tiers).map(Number).sort((a, b) => a - b);
+                let bestTierVal = null;
+                let bestKey = 0;
+                for (const k of keys) {
+                    if (pts >= k) { bestKey = k; bestTierVal = def.tiers[k]; }
+                }
+                if (bestKey >= 8) activeTraits.push({ name: tName, pts, val: bestTierVal });
+            }
+            activeTraits.sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
+            return { ids, totalPts, activeTraits };
+        }
+
+        function loadStashSet(stashSet, lockAll = false) {
+            const { ids } = resolveStashSetMetrics(stashSet);
+            state.equippedIds = [...ids];
+            state.lockedIds.clear();
+            if (lockAll) ids.forEach(id => state.lockedIds.add(id));
+            renderAll();
+            document.getElementById("optimizerModal").classList.remove("is-open");
+            showToast(`Loaded "${stashSet.label}" (${ids.length} spells${lockAll ? ", all locked" : ""}).`);
+        }
+
+        let activeStashCategory = "ALL";
+
+        function renderStashLibrary() {
+            const featuredGrid = document.getElementById("featuredSetsGrid");
+            const libraryGrid = document.getElementById("stashLibraryGrid");
+            const countLabel = document.getElementById("stashCountLabel");
+
+            const featuredSets = STASH_SETS.filter(s => s.featured);
+            featuredGrid.innerHTML = "";
+            featuredSets.forEach(s => {
+                const { ids, totalPts, activeTraits } = resolveStashSetMetrics(s);
+                const topTraitsHtml = activeTraits.slice(0, 4).map(t =>
+                    `<span class="pill pill-trait" style="font-size:10.5px;">${t.name} <strong style="color:#fff;">${t.val}</strong></span>`
+                ).join("");
+
+                const card = document.createElement("div");
+                card.className = "featured-card";
+                card.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <span style="font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--cyan);">${s.label}</span>
+                            <span class="pill" style="background:rgba(168,85,247,0.2);color:#e9d5ff;border:1px solid rgba(168,85,247,0.5);font-size:10.5px;">${s.role}</span>
+                        </div>
+                        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--magenta);font-weight:700;">${ids.length} sp • ${totalPts}p</span>
+                    </div>
+                    <div style="font-size:11.5px;color:#94a3b8;">${s.desc}</div>
+                    <div class="stats-wrap">${topTraitsHtml}</div>
+                    <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:2px;">
+                        <button class="btn btn-cyan load-btn" style="padding:4px 10px;font-size:11.5px;">Load Set</button>
+                    </div>
+                `;
+                card.querySelector(".load-btn").addEventListener("click", () => loadStashSet(s, false));
+                featuredGrid.appendChild(card);
+            });
+
+            const filtered = activeStashCategory === "ALL"
+                ? STASH_SETS
+                : STASH_SETS.filter(s => s.category === activeStashCategory);
+
+            countLabel.textContent = `${filtered.length} set${filtered.length === 1 ? "" : "s"}`;
+            libraryGrid.innerHTML = "";
+
+            filtered.forEach(s => {
+                const { ids, totalPts, activeTraits } = resolveStashSetMetrics(s);
+                const topTraitsHtml = activeTraits.slice(0, 3).map(t =>
+                    `<span class="spell-chip" style="font-size:10.5px;">${t.name} <strong class="text-green">${t.val}</strong></span>`
+                ).join("");
+
+                const card = document.createElement("div");
+                card.className = "stash-card";
+                card.innerHTML = `
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                            <span style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:#fff;">${s.label}</span>
+                            <span style="font-family:var(--font-mono);font-size:11px;color:var(--magenta);font-weight:700;">${ids.length}sp • ${totalPts}p</span>
+                        </div>
+                        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${s.role} — ${s.desc}</div>
+                        <div class="stats-wrap" style="margin-top:5px;">${topTraitsHtml || `<span style="font-size:10.5px;color:#64748b;font-style:italic;">Utility / Procs</span>`}</div>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:5px;margin-top:4px;">
+                        <button class="btn btn-cyan load-btn" style="padding:3px 8px;font-size:11px;">Load</button>
+                        <button class="btn btn-violet lock-load-btn" style="padding:3px 8px;font-size:11px;" title="Load set and lock all spells">Load &amp; Lock</button>
+                    </div>
+                `;
+                card.querySelector(".load-btn").addEventListener("click", () => loadStashSet(s, false));
+                card.querySelector(".lock-load-btn").addEventListener("click", () => loadStashSet(s, true));
+                libraryGrid.appendChild(card);
+            });
+        }
+
+        const STAT_WEIGHTS = {
+            PHYSICAL:  { STR: 4, DEX: 4, AGI: 2, HP: 0.2, VIT: 1 },
+            MAGIC_DMG: { INT: 5, MP: 0.3, MND: 2, VIT: 0.5 },
+            MAGIC_ACC: { INT: 4, MND: 4, MP: 0.25, AGI: 1 },
+            TANK:      { HP: 0.5, VIT: 5, AGI: 2, MP: 0.2, MND: 1 },
+            EVA:       { AGI: 5, VIT: 2, HP: 0.3, DEX: 1 },
+            NONE:      {}
+        };
+
+        const optimizerState = {
+            goals: [
+                { trait: "Double/Triple Attack", points: 16 },
+                { trait: "Store TP", points: 16 },
+                { trait: "Dual Wield", points: 16 },
+                { trait: "Fast Cast", points: 8 }
+            ],
+            lastResultIds: []
+        };
+
+        function scoreSpellStats(spell, focusKey) {
+            const weights = STAT_WEIGHTS[focusKey] || {};
+            let score = 0;
+            for (const [stat, val] of Object.entries(spell.stats || {})) {
+                if (weights[stat]) score += val * weights[stat];
+            }
+            return score;
+        }
+
+        function solveTraitSubset(candidates, neededPts, maxCost, maxSlots, focusKey) {
+            if (neededPts <= 0) return { spells: [], cost: 0, pts: 0, statScore: 0 };
+            if (candidates.length === 0 || maxSlots <= 0 || maxCost <= 0) return null;
+
+            const sorted = [...candidates].sort((a, b) => {
+                const effA = a.traitPoints / Math.max(1, a.cost);
+                const effB = b.traitPoints / Math.max(1, b.cost);
+                if (effB !== effA) return effB - effA;
+                return scoreSpellStats(b, focusKey) - scoreSpellStats(a, focusKey);
+            });
+
+            let best = null;
+            let bestPartial = { spells: [], cost: 0, pts: 0, statScore: -Infinity };
+
+            function dfs(idx, chosen, curPts, curCost, curStat) {
+                if (curPts >= neededPts) {
+                    if (
+                        !best ||
+                        curCost < best.cost ||
+                        (curCost === best.cost && chosen.length < best.spells.length) ||
+                        (curCost === best.cost && chosen.length === best.spells.length && curStat > best.statScore)
+                    ) {
+                        best = { spells: [...chosen], cost: curCost, pts: curPts, statScore: curStat };
+                    }
+                    return;
+                }
+
+                if (
+                    curPts > bestPartial.pts ||
+                    (curPts === bestPartial.pts && curCost < bestPartial.cost) ||
+                    (curPts === bestPartial.pts && curCost === bestPartial.cost && curStat > bestPartial.statScore)
+                ) {
+                    bestPartial = { spells: [...chosen], cost: curCost, pts: curPts, statScore: curStat };
+                }
+
+                if (idx >= sorted.length || chosen.length >= maxSlots) return;
+                if (best && curCost >= best.cost) return;
+
+                let maxRemPts = 0;
+                for (let i = idx; i < sorted.length && (i - idx) < (maxSlots - chosen.length); i++) {
+                    maxRemPts += sorted[i].traitPoints;
+                }
+                if (best && curPts + maxRemPts < neededPts) return;
+
+                const s = sorted[idx];
+                if (curCost + s.cost <= maxCost) {
+                    chosen.push(s);
+                    dfs(idx + 1, chosen, curPts + s.traitPoints, curCost + s.cost, curStat + scoreSpellStats(s, focusKey));
+                    chosen.pop();
+                }
+                dfs(idx + 1, chosen, curPts, curCost, curStat);
+            }
+
+            dfs(0, [], 0, 0, 0);
+            return best || (bestPartial.pts > 0 ? bestPartial : null);
+        }
+
+        function runSpellOptimizer() {
+            const { maxPoints, maxSlots } = getLimits();
+            const focusKey = document.getElementById("optStatFocus").value;
+            const keepLocked = document.getElementById("optKeepLocked").checked;
+            const respectSubjob = document.getElementById("optRespectSubjob").checked;
+            const fillLeftover = document.getElementById("optFillLeftover").checked;
+
+            const chosenIds = new Set();
+            let usedCost = 0;
+
+            const canAdd = (spell) => {
+                if (!spell || chosenIds.has(spell.id)) return false;
+                if (spell.level > state.level) return false;
+                if (chosenIds.size >= maxSlots) return false;
+                if (usedCost + spell.cost > maxPoints) return false;
+                return true;
+            };
+
+            const addSpell = (spell) => {
+                chosenIds.add(spell.id);
+                usedCost += spell.cost;
+            };
+
+            if (keepLocked) {
+                state.equippedIds.forEach(id => {
+                    if (state.lockedIds.has(id)) {
+                        const sp = SPELLS_BY_ID[id];
+                        if (sp && chosenIds.size < maxSlots && usedCost + sp.cost <= maxPoints) addSpell(sp);
+                    }
+                });
+            }
+
+            const getCurTraitPts = (traitName) => {
+                let total = 0;
+                chosenIds.forEach(id => {
+                    const sp = SPELLS_BY_ID[id];
+                    if (sp && sp.traitName === traitName) total += sp.traitPoints;
+                });
+                return total;
+            };
+
+            const goalResults = [];
+            optimizerState.goals.forEach(goal => {
+                const def = TRAITS_DATA[goal.trait];
+                if (!def) return;
+
+                const subPts = (respectSubjob && state.subjob !== "NONE") ? (def.subs[state.subjob] || 0) : 0;
+                if (subPts >= goal.points) {
+                    goalResults.push({ trait: goal.trait, target: goal.points, achieved: subPts, status: "SUBJOB" });
+                    return;
+                }
+
+                const currentPts = getCurTraitPts(goal.trait);
+                const needed = Math.max(0, goal.points - currentPts);
+                if (needed > 0) {
+                    const candidates = SPELLS_LIST.filter(sp =>
+                        sp.traitName === goal.trait && sp.level <= state.level && !chosenIds.has(sp.id)
+                    );
+                    const sol = solveTraitSubset(candidates, needed, maxPoints - usedCost, maxSlots - chosenIds.size, focusKey);
+                    if (sol && sol.spells.length > 0) sol.spells.forEach(sp => addSpell(sp));
+                }
+
+                const finalPts = getCurTraitPts(goal.trait);
+                goalResults.push({
+                    trait: goal.trait,
+                    target: goal.points,
+                    achieved: finalPts,
+                    status: finalPts >= goal.points ? "MET" : "PARTIAL"
+                });
+            });
+
+            if (fillLeftover && chosenIds.size < maxSlots && usedCost < maxPoints) {
+                const targetTraitSet = new Set(optimizerState.goals.map(g => g.trait));
+                const remainingPool = SPELLS_LIST
+                    .filter(sp => sp.level <= state.level && !chosenIds.has(sp.id))
+                    .map(sp => {
+                        let score = scoreSpellStats(sp, focusKey);
+                        if (sp.traitName && targetTraitSet.has(sp.traitName)) score += sp.traitPoints * 1.5;
+                        return { sp, score: score / Math.max(1, sp.cost * 0.6) };
+                    })
+                    .sort((a, b) => b.score - a.score);
+
+                for (const item of remainingPool) {
+                    if (chosenIds.size >= maxSlots || usedCost >= maxPoints) break;
+                    if (item.score > 0 && canAdd(item.sp)) addSpell(item.sp);
+                }
+            }
+
+            const resultIds = Array.from(chosenIds);
+            optimizerState.lastResultIds = resultIds;
+            renderOptimizerPreview(resultIds, goalResults, usedCost, maxPoints, maxSlots);
+        }
+
+        function renderOptimizerPreview(resultIds, goalResults, usedCost, maxPoints, maxSlots) {
+            document.getElementById("optPreviewEmpty").classList.add("hidden");
+            document.getElementById("optPreviewContent").classList.remove("hidden");
+            document.getElementById("optPreviewBudget").textContent = `${resultIds.length}/${maxSlots} slots • ${usedCost}/${maxPoints} pts`;
+
+            const goalsEl = document.getElementById("optPreviewGoals");
+            goalsEl.innerHTML = goalResults.length === 0
+                ? `<span style="font-size:11.5px;color:#64748b;font-style:italic;">No trait goals specified</span>`
+                : goalResults.map(g => {
+                    if (g.status === "SUBJOB") {
+                        return `<span class="pill pill-mono" style="background:rgba(251,191,36,0.15);color:var(--amber);border:1px solid rgba(251,191,36,0.45);">${g.trait}: /${state.subjob} (${g.achieved}p)</span>`;
+                    }
+                    const met = g.status === "MET";
+                    return `<span class="pill pill-mono" style="${met ? "background:rgba(33,222,165,0.15);color:var(--green);border:1px solid rgba(33,222,165,0.45);" : "background:rgba(251,191,36,0.15);color:var(--amber);border:1px solid rgba(251,191,36,0.45);"}">${g.trait} ${g.achieved}/${g.target}p (${met ? "MET" : "PARTIAL"})</span>`;
+                }).join("");
+
+            document.getElementById("optPreviewStats").innerHTML = renderStatBadgesHtml(aggregateStats(resultIds));
+
+            document.getElementById("optPreviewSpells").innerHTML = resultIds.map(id => {
+                const sp = SPELLS_BY_ID[id];
+                const isLocked = state.lockedIds.has(id);
+                return `<div style="padding:4px 7px;border-radius:6px;background:rgba(15,23,42,0.9);border:1px solid ${isLocked ? "rgba(251,191,36,0.65)" : "#334155"};display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11.5px;">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${isLocked ? "🔒 " : ""}${sp.name}</span>
+                    <span class="text-magenta" style="font-family:var(--font-mono);font-weight:700;flex-shrink:0;">${sp.cost}p</span>
+                </div>`;
+            }).join("");
+
+            document.getElementById("applyOptimizerBtn").disabled = resultIds.length === 0;
+        }
+
+        function renderOptimizerGoalsList() {
+            const container = document.getElementById("optGoalsList");
+            if (optimizerState.goals.length === 0) {
+                container.innerHTML = `<div style="font-size:11.5px;color:#64748b;font-style:italic;padding:4px 0;">No goals added yet. Pick a preset or add traits above.</div>`;
+                return;
+            }
+            container.innerHTML = optimizerState.goals.map((g, idx) => {
+                const val = TRAITS_DATA[g.trait]?.tiers[g.points] || `${g.points}p`;
+                return `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-radius:6px;background:rgba(15,23,42,0.9);border:1px solid #334155;font-size:12px;">
+                    <span>${g.trait} <strong class="text-cyan" style="font-family:var(--font-mono);">≥ ${g.points}p (${val})</strong></span>
+                    <button data-idx="${idx}" class="opt-rm-goal" style="color:#94a3b8;font-weight:700;padding:0 4px;">&times;</button>
+                </div>`;
+            }).join("");
+
+            container.querySelectorAll(".opt-rm-goal").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    optimizerState.goals.splice(Number(btn.dataset.idx), 1);
+                    renderOptimizerGoalsList();
+                });
+            });
+        }
+
+        function updateOptimizerTierSelect() {
+            const traitName = document.getElementById("optGoalTraitSelect").value;
+            const tierSelect = document.getElementById("optGoalTierSelect");
+            const tiers = TRAITS_DATA[traitName]?.tiers || {};
+            tierSelect.innerHTML = Object.keys(tiers).map(Number).sort((a, b) => a - b).map(pts =>
+                `<option value="${pts}">${pts}p (${tiers[pts]})</option>`
+            ).join("");
+        }
+
+        /* ==========================================================================
+           6. INITIALIZATION & EVENT BINDINGS
+           ========================================================================== */
+        function initTraitFilterOptions() {
+            const filterSelect = document.getElementById("traitFilter");
+            const optSelect = document.getElementById("optGoalTraitSelect");
+            Object.keys(TRAITS_DATA).sort().forEach(tName => {
+                const opt1 = document.createElement("option");
+                opt1.value = tName;
+                opt1.textContent = tName;
+                filterSelect.appendChild(opt1);
+
+                const opt2 = document.createElement("option");
+                opt2.value = tName;
+                opt2.textContent = tName;
+                optSelect.appendChild(opt2);
+            });
+            updateOptimizerTierSelect();
+        }
+
+        function initDragAndDrop() {
+            const dropzone = document.getElementById("equippedDropzone");
+            const availableZone = document.getElementById("availableSpellsList");
+
+            dropzone.addEventListener("dragover", (e) => {
+                e.preventDefault();
+                dropzone.classList.add("dropzone-active");
+            });
+            dropzone.addEventListener("dragleave", (e) => {
+                if (!dropzone.contains(e.relatedTarget)) dropzone.classList.remove("dropzone-active");
+            });
+            dropzone.addEventListener("drop", (e) => {
+                e.preventDefault();
+                dropzone.classList.remove("dropzone-active");
+                try {
+                    const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+                    if (data && data.source === "available") equipSpell(data.id);
+                } catch (err) {
+                    // Ignore invalid drag payload
+                }
+            });
+
+            availableZone.addEventListener("dragover", (e) => e.preventDefault());
+            availableZone.addEventListener("drop", (e) => {
+                e.preventDefault();
+                try {
+                    const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+                    if (data && data.source === "equipped") unequipSpell(data.id);
+                } catch (err) {
+                    // Ignore invalid drag payload
+                }
+            });
+        }
+
+        function bindEvents() {
+            document.getElementById("levelInput").addEventListener("input", (e) => {
+                const val = parseInt(e.target.value, 10);
+                if (isNaN(val)) return;
+                state.level = Math.max(1, Math.min(99, val));
+                renderAll();
+            });
+            document.getElementById("meritInput").addEventListener("change", (e) => {
+                state.merits = parseInt(e.target.value, 10) || 0;
+                renderAll();
+            });
+            document.getElementById("jpInput").addEventListener("input", (e) => {
+                const val = parseInt(e.target.value, 10);
+                if (isNaN(val)) return;
+                state.jp = Math.max(0, Math.min(20, val));
+                renderAll();
+            });
+            document.getElementById("subjobInput").addEventListener("change", (e) => {
+                state.subjob = e.target.value;
+                renderJobTraits();
+            });
+
+            document.getElementById("searchInput").addEventListener("input", (e) => {
+                state.search = e.target.value;
+                renderAvailableSpells();
+            });
+            document.getElementById("traitFilter").addEventListener("change", (e) => {
+                state.traitFilter = e.target.value;
+                renderAvailableSpells();
+            });
+            document.getElementById("elementFilter").addEventListener("change", (e) => {
+                state.elementFilter = e.target.value;
+                renderAvailableSpells();
+            });
+            document.getElementById("hideAboveLevel").addEventListener("change", (e) => {
+                state.hideAboveLevel = e.target.checked;
+                renderAvailableSpells();
+            });
+            document.getElementById("clearSetBtn").addEventListener("click", clearSet);
+
+            // Sets & Optimizer Modal
+            const optModal = document.getElementById("optimizerModal");
+            const closeOptModal = () => optModal.classList.remove("is-open");
+            const optTabStashBtn = document.getElementById("optTabStashBtn");
+            const optTabCustomBtn = document.getElementById("optTabCustomBtn");
+            const optStashPanel = document.getElementById("optStashPanel");
+            const optCustomPanel = document.getElementById("optCustomPanel");
+
+            document.getElementById("openOptimizerBtn").addEventListener("click", () => {
+                document.getElementById("optLockedCount").textContent = state.lockedIds.size;
+                document.getElementById("optSubjobLabel").textContent = state.subjob;
+                renderStashLibrary();
+                renderOptimizerGoalsList();
+                optModal.classList.add("is-open");
+            });
+            document.getElementById("closeOptimizerBtn").addEventListener("click", closeOptModal);
+            optModal.addEventListener("click", (e) => { if (e.target === optModal) closeOptModal(); });
+
+            optTabStashBtn.addEventListener("click", () => {
+                optStashPanel.classList.remove("hidden");
+                optCustomPanel.classList.add("hidden");
+                optTabStashBtn.classList.add("is-active");
+                optTabCustomBtn.classList.remove("is-active");
+            });
+            optTabCustomBtn.addEventListener("click", () => {
+                optCustomPanel.classList.remove("hidden");
+                optStashPanel.classList.add("hidden");
+                optTabCustomBtn.classList.add("is-active");
+                optTabStashBtn.classList.remove("is-active");
+            });
+
+            document.querySelectorAll("#stashCategoryFilters .cat-pill").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    activeStashCategory = btn.dataset.cat;
+                    document.querySelectorAll("#stashCategoryFilters .cat-pill").forEach(b => b.classList.remove("is-active"));
+                    btn.classList.add("is-active");
+                    renderStashLibrary();
+                });
+            });
+
+            document.getElementById("optGoalTraitSelect").addEventListener("change", updateOptimizerTierSelect);
+            document.getElementById("optAddGoalBtn").addEventListener("click", () => {
+                const trait = document.getElementById("optGoalTraitSelect").value;
+                const points = Number(document.getElementById("optGoalTierSelect").value);
+                const existing = optimizerState.goals.find(g => g.trait === trait);
+                if (existing) existing.points = points;
+                else optimizerState.goals.push({ trait, points });
+                renderOptimizerGoalsList();
+            });
+            document.getElementById("optClearGoalsBtn").addEventListener("click", () => {
+                optimizerState.goals = [];
+                renderOptimizerGoalsList();
+            });
+            document.getElementById("runOptimizerBtn").addEventListener("click", runSpellOptimizer);
+            document.getElementById("applyOptimizerBtn").addEventListener("click", () => {
+                if (optimizerState.lastResultIds.length === 0) return;
+                state.equippedIds = [...optimizerState.lastResultIds];
+                renderAll();
+                closeOptModal();
+                showToast(`Applied optimized set (${state.equippedIds.length} spells).`);
+            });
+
+            // AzureSets Modal
+            const azModal = document.getElementById("azuresetsModal");
+            const closeAzModal = () => azModal.classList.remove("is-open");
+            const tabExportBtn = document.getElementById("tabExportBtn");
+            const tabImportBtn = document.getElementById("tabImportBtn");
+            const exportTabPanel = document.getElementById("exportTabPanel");
+            const importTabPanel = document.getElementById("importTabPanel");
+
+            document.getElementById("openAzuresetsBtn").addEventListener("click", () => {
+                generateAzureSetsXml();
+                azModal.classList.add("is-open");
+            });
+            document.getElementById("closeAzuresetsBtn").addEventListener("click", closeAzModal);
+            azModal.addEventListener("click", (e) => { if (e.target === azModal) closeAzModal(); });
+
+            tabExportBtn.addEventListener("click", () => {
+                exportTabPanel.classList.remove("hidden");
+                importTabPanel.classList.add("hidden");
+                tabExportBtn.classList.add("is-active");
+                tabImportBtn.classList.remove("is-active");
+                generateAzureSetsXml();
+            });
+            tabImportBtn.addEventListener("click", () => {
+                importTabPanel.classList.remove("hidden");
+                exportTabPanel.classList.add("hidden");
+                tabImportBtn.classList.add("is-active");
+                tabExportBtn.classList.remove("is-active");
+            });
+
+            document.getElementById("exportSetName").addEventListener("input", generateAzureSetsXml);
+            document.getElementById("exportFormat").addEventListener("change", generateAzureSetsXml);
+            document.getElementById("exportLowercase").addEventListener("change", generateAzureSetsXml);
+
+            document.getElementById("copyXmlBtn").addEventListener("click", () => {
+                const textarea = document.getElementById("exportXmlPreview");
+                textarea.select();
+                textarea.setSelectionRange(0, 99999);
+                document.execCommand("copy");
+                showToast("AzureSets XML copied to clipboard.");
+            });
+
+            document.getElementById("downloadXmlBtn").addEventListener("click", () => {
+                const { xml, setName } = generateAzureSetsXml();
+                const format = document.getElementById("exportFormat").value;
+                const filename = format === "full" ? "settings.xml" : `${setName}.xml`;
+                const blob = new Blob([xml], { type: "application/xml" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast(`Downloaded ${filename}`);
+            });
+
+            const importTextarea = document.getElementById("importXmlInput");
+            importTextarea.addEventListener("input", (e) => parseAzureSetsInput(e.target.value));
+
+            const fileDropzone = document.getElementById("importFileDropzone");
+            const fileInput = document.getElementById("importFileInput");
+            const handleFile = (file) => {
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    importTextarea.value = ev.target.result;
+                    parseAzureSetsInput(ev.target.result);
+                };
+                reader.readAsText(file);
+            };
+            fileDropzone.addEventListener("click", () => fileInput.click());
+            fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+            fileDropzone.addEventListener("dragover", (e) => { e.preventDefault(); fileDropzone.style.borderColor = "#00f0ff"; });
+            fileDropzone.addEventListener("dragleave", () => { fileDropzone.style.borderColor = "rgba(0,240,255,0.45)"; });
+            fileDropzone.addEventListener("drop", (e) => {
+                e.preventDefault();
+                fileDropzone.style.borderColor = "rgba(0,240,255,0.45)";
+                handleFile(e.dataTransfer.files[0]);
+            });
+
+            document.getElementById("loadImportedSetBtn").addEventListener("click", (e) => {
+                const ids = JSON.parse(e.target.dataset.matchedIds || "[]");
+                if (ids.length === 0) return;
+                state.equippedIds = ids;
+                renderAll();
+                closeAzModal();
+                showToast(`Loaded ${ids.length} spells from AzureSets XML.`);
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            initTraitFilterOptions();
+            initDragAndDrop();
+            bindEvents();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
